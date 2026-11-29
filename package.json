@@ -35,8 +35,8 @@
   "devDependencies": {
     "@fontsource-variable/geist": "5.3.0",
     "@fontsource-variable/geist-mono": "5.3.0",
-    "@types/node": "26.6.6",
-    "simple-icons": "16.38.0",
+    "@types/node": "26.6.11",
+    "simple-icons": "16.38.1",
     "tsx": "4.23.15",
     "typescript": "7.0.2"
   }
