@@ -33,10 +33,10 @@
     "check:site": "npm run build && node scripts/site.mjs check"
   },
   "devDependencies": {
-    "@fontsource-variable/geist": "5.3.0",
-    "@fontsource-variable/geist-mono": "5.3.0",
-    "@types/node": "26.6.6",
-    "simple-icons": "16.38.0",
+    "@fontsource-variable/geist": "5.3.1",
+    "@fontsource-variable/geist-mono": "5.3.1",
+    "@types/node": "26.6.12",
+    "simple-icons": "16.40.0",
     "tsx": "4.23.15",
     "typescript": "7.0.2"
   }
