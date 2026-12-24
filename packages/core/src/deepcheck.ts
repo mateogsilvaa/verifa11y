@@ -17,7 +17,7 @@
 // by source offset; offsets after the edit shift by the size delta; elements
 // starting inside the edited span are matched by tag and order.
 
-import type { AppliedPatch } from "./apply.js";
+import { spanOf, type AppliedPatch, type EditSpan } from "./apply.js";
 import { getBrowser } from "./browser.js";
 import type { AxInfo, Probe, ProbeOptions, VisualCapture } from "./probe.js";
 import { attr, elementChildren, lineOfOffset, parseSource, type Element } from "./source.js";
@@ -79,28 +79,37 @@ const REGION = "R";
 
 /**
  * Key every element of `src`. `side` says whether `src` is the original
- * (offsets after the edit are shifted into patched coordinates) or the
+ * (offsets after an edit are shifted into patched coordinates) or the
  * patched page.
  */
-function keyElements(src: string, ap: AppliedPatch, side: "before" | "after"): Keyed {
+function keyElements(src: string, spans: EditSpan[], side: "before" | "after"): Keyed {
   const parsed = parseSource(src);
   const byPath = new Map<string, string>();
   const byKey = new Map<string, Element>();
-  const editEnd = side === "before" ? ap.editEndOld : ap.editEndNew;
-  const delta = ap.editEndNew - ap.editEndOld;
+  const place = (start: number): { region: number } | { offset: number } => {
+    let delta = 0;
+    for (const [i, s] of spans.entries()) {
+      const [from, to] = side === "before" ? [s.oldStart, s.oldEnd] : [s.newStart, s.newEnd];
+      if (start >= to) delta = side === "before" ? s.newEnd - s.oldEnd : 0;
+      else if (start >= from) return { region: i };
+      else break;
+    }
+    return { offset: start + delta };
+  };
   const regionCount = new Map<string, number>();
   const walk = (el: Element, path: string) => {
     const start = el.sourceCodeLocation?.startOffset;
+    const at = start === undefined ? null : place(start);
     let key: string;
-    if (start === undefined) key = `implicit:${el.tagName}:${path}`;
-    else if (start >= ap.editStart && start < editEnd) {
+    if (!at) key = `implicit:${el.tagName}:${path}`;
+    else if ("region" in at) {
       // Heading fixes change the tag (h5 -> h4): headings are one kind.
       const kind = /^h[1-6]$/.test(el.tagName) ? "h" : el.tagName;
-      const n = regionCount.get(kind) ?? 0;
-      regionCount.set(kind, n + 1);
-      key = `${REGION}:${kind}:${n}`;
-    } else if (side === "before" && start >= editEnd) key = `${el.tagName}@${start + delta}`;
-    else key = `${el.tagName}@${start}`;
+      const group = `${REGION}:${at.region}:${kind}`;
+      const n = regionCount.get(group) ?? 0;
+      regionCount.set(group, n + 1);
+      key = `${group}:${n}`;
+    } else key = `${el.tagName}@${at.offset}`;
     byPath.set(path, key);
     byKey.set(key, el);
     elementChildren(el).forEach((c, i) => walk(c, path ? `${path}.${i}` : String(i)));
@@ -327,6 +336,32 @@ async function pixelDiff(beforePng: string, afterPng: string, mask: Rect[]): Pro
 
 /* ---------------------------------------------------------------------- */
 
+/** Accessibility-tree and focus-order comparison for any number of edits (sorted, not overlapping). */
+export function compareProbes(
+  src: string,
+  patched: string,
+  spans: EditSpan[],
+  before: Probe,
+  after: Probe,
+  opts: Pick<DeepCheckOptions, "ax" | "focus">,
+): Pick<DeepCheckResult, "ax" | "focus"> {
+  const kb = keyElements(src, spans, "before");
+  const ka = keyElements(patched, spans, "after");
+  return {
+    ...(opts.ax && before.ax && after.ax ? { ax: axDiff(before.ax, after.ax, kb, ka) } : {}),
+    ...(opts.focus && before.focus && after.focus ? { focus: focusDiff(before.focus, after.focus, kb, ka) } : {}),
+  };
+}
+
+/** What the patched page exposes for the finding's element; null when it cannot be found. */
+export function targetInfo(src: string, patched: string, spans: EditSpan[], after: Probe, finding: Finding): AxInfo | null {
+  if (!after.ax || !finding.sourceRange) return null;
+  const start = finding.sourceRange.start;
+  const key = [...keyElements(src, spans, "before").byKey].find(([, el]) => el.sourceCodeLocation?.startOffset === start)?.[0];
+  const path = [...keyElements(patched, spans, "after").byPath].find(([, k]) => k === key)?.[0];
+  return path === undefined ? null : (after.ax[path] ?? null);
+}
+
 export async function deepCheck(
   src: string,
   ap: AppliedPatch,
@@ -335,18 +370,14 @@ export async function deepCheck(
   finding: Finding,
   opts: DeepCheckOptions,
 ): Promise<DeepCheckResult> {
-  const kb = keyElements(src, ap, "before");
-  const ka = keyElements(ap.patched, ap, "after");
-  const result: DeepCheckResult = { reasons: [] };
+  const kb = keyElements(src, [spanOf(ap)], "before");
+  const ka = keyElements(ap.patched, [spanOf(ap)], "after");
+  const result: DeepCheckResult = { reasons: [], ...compareProbes(src, ap.patched, [spanOf(ap)], before, after, opts) };
 
-  if (opts.ax && before.ax && after.ax) {
-    result.ax = axDiff(before.ax, after.ax, kb, ka);
-    result.reasons.push(...result.ax.map((c) => `accessibility tree: ${c}`));
-  }
+  if (result.ax) result.reasons.push(...result.ax.map((c) => `accessibility tree: ${c}`));
 
-  if (opts.focus && before.focus && after.focus) {
-    const f = focusDiff(before.focus, after.focus, kb, ka);
-    result.focus = f;
+  if (result.focus) {
+    const f = result.focus;
     if (f.lost.length) result.reasons.push(`focus order: removed from the tab order: ${f.lost.join(", ")}`);
     if (f.reordered) result.reasons.push("focus order: the Tab sequence of untouched elements changed");
   }

@@ -3,6 +3,20 @@
 All notable changes. The project follows semver; while it is 0.x, minor versions may break the experimental Rule
 API (ADR 0006).
 
+## Unreleased
+
+### Fixed
+- **Fixes that were right alone could be wrong together.** In a group of radio buttons with the same `name`, two
+  fixes could create the same id, and one option was announced with the name of another, without a warning. New ids are
+  now unique, and the page with all the fixes applied is verified too: a fix that clashes with the rest is left out of
+  the patch, with the reason (ADR 0020). **If you applied a patch from 0.4.4 or earlier to a form, look for repeated
+  `id` values.**
+- **A fix dropped because it overlapped another was listed as included** even when its violation was still there.
+
+### Added
+- `leftOut` in `summary.json`, in the MCP `fix` result and in the Action's `results.json`: why a verified fix is not in
+  the patch. The Action's `unfixed` output counts them.
+
 ## 0.4.4 (2026-12-23)
 
 Fixes four cases that gave wrong results without a warning. If your pages load CSS from another folder, audit them again.

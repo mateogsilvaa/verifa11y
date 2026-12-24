@@ -22,6 +22,18 @@ export interface AppliedPatch {
   hunks: number;
 }
 
+/** One edit, in original and in patched coordinates. */
+export interface EditSpan {
+  oldStart: number;
+  oldEnd: number;
+  newStart: number;
+  newEnd: number;
+}
+
+export function spanOf(ap: AppliedPatch): EditSpan {
+  return { oldStart: ap.editStart, oldEnd: ap.editEndOld, newStart: ap.editStart, newEnd: ap.editEndNew };
+}
+
 export type LocateResult =
   | { ok: true; index: number; before: string; after: string }
   | { ok: false; kind: "not_found" | "ambiguous"; reason: string };

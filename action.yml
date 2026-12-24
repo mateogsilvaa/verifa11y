@@ -32,7 +32,7 @@ inputs:
   fail-on:
     description: >-
       none (default): never fail the job on results. findings: fail when any finding remains in the audited files.
-      unfixed: fail when a finding has no verified fix, or a file could not be audited.
+      unfixed: fail when the patch does not fix a finding, or a file could not be audited.
     required: false
     default: none
   generator-cmd:
@@ -71,7 +71,7 @@ outputs:
     description: Findings nothing was attempted for. Need a human.
     value: ${{ steps.run.outputs.skipped }}
   unfixed:
-    description: Findings without a verified fix, plus files that could not be audited.
+    description: Findings the patch does not fix, plus files that could not be audited.
     value: ${{ steps.run.outputs.unfixed }}
   patch:
     description: Path of the combined `git apply` patch of the verified fixes.

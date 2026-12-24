@@ -37,11 +37,13 @@ export interface Counts {
   verified: number;
   suggested: number;
   verifiedElsewhere: number;
+  /** Verified alone, but clashing with the other fixes: not in the patch. */
+  leftOut: number;
   suspicious: number;
   rejected: number;
   skipped: number;
   errors: number;
-  /** Findings without a verified fix, plus files that could not be audited. */
+  /** Findings the patch does not fix, plus files that could not be audited. */
   unfixed: number;
 }
 
@@ -152,6 +154,7 @@ export function planReview(files: FileReport[], run: RunInfo): ReviewPlan {
   const skipped = by(["skipped"]);
   const errors = files.filter((f) => f.error);
   const verified = by(["verified"]).length;
+  const leftOut = by(["verified"]).filter((x) => x.r.leftOut);
 
   const counts: Counts = {
     files: files.length,
@@ -159,11 +162,12 @@ export function planReview(files: FileReport[], run: RunInfo): ReviewPlan {
     verified,
     suggested: suggestions.reduce((n, s) => n + s.fixes.length, 0),
     verifiedElsewhere: unplaced.length,
+    leftOut: leftOut.length,
     suspicious: suspicious.length,
     rejected: rejected.length,
     skipped: skipped.length,
     errors: errors.length + run.notAudited.length,
-    unfixed: all.length - verified + errors.length + run.notAudited.length,
+    unfixed: all.length - verified + leftOut.length + errors.length + run.notAudited.length,
   };
 
   const comments = suggestions.map(toComment);
@@ -181,6 +185,16 @@ export function planReview(files: FileReport[], run: RunInfo): ReviewPlan {
         const d = u.diff ? `\n\n  <details><summary>diff</summary>\n\n  ${fenceFor(u.diff)}diff\n${u.diff.trimEnd().split("\n").map((l) => `  ${l}`).join("\n")}\n  ${fenceFor(u.diff)}\n\n  </details>` : "";
         return `- ${where(u.path, u.line)} \`${u.fix.finding.ruleId}\` \`${u.fix.finding.id}\`: ${u.why}.${d}`;
       }),
+      "",
+    );
+  }
+  if (leftOut.length) {
+    sections.push(
+      `#### Verified alone, not in the patch (${leftOut.length})`,
+      "",
+      "Each of these passed the verifier by itself, but not next to the other fixes. Apply those first and run verifa11y again.",
+      "",
+      ...capped(leftOut, (x) => line({ path: x.path, r: { ...x.r, reason: x.r.leftOut! } })),
       "",
     );
   }
@@ -228,6 +242,7 @@ export function planReview(files: FileReport[], run: RunInfo): ReviewPlan {
     `| Found | ${counts.findings} |`,
     `| Verified and suggested inline | ${counts.suggested} |`,
     `| Verified, in the patch only | ${counts.verifiedElsewhere} |`,
+    ...(counts.leftOut ? [`| Verified alone, not in the patch | ${counts.leftOut} |`] : []),
     `| Suspicious: need a human, never suggested | ${counts.suspicious} |`,
     `| Rejected by the verifier | ${counts.rejected} |`,
     `| Skipped: need a human | ${counts.skipped} |`,

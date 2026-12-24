@@ -51,4 +51,7 @@ comparison rejects, and honest fixes that pass all of them.
 - **Verification beyond axe** ([ADR 0012](adr/0012-verification-beyond-axe.md)): the accessibility tree comes from
   Chromium over CDP, focus order from real Tab presses, pixel diffs are computed in the browser (no image library).
 - **Patches are verified one by one, then combined.** Each patch is split into minimal line edits; a patch that
-  conflicts with one already taken is skipped as a whole, never half-applied. The combined page is audited once more.
+  conflicts with one already taken is left out as a whole, never half-applied. The combined page is then verified too:
+  a patch that is right alone but wrong next to the others (a repeated id, a heading level that another fix changed) is
+  left out, with the reason in `leftOut`, and keeps its own status
+  ([ADR 0020](adr/0020-verify-the-combined-patch.md)). Apply the patch and run again to fix what is left.

@@ -115,6 +115,7 @@ describe("a verified patch becomes a suggestion comment", () => {
       verified: 1,
       suggested: 1,
       verifiedElsewhere: 0,
+      leftOut: 0,
       suspicious: 0,
       rejected: 0,
       skipped: 0,
@@ -196,6 +197,18 @@ describe("a verified patch becomes a suggestion comment", () => {
     assert.equal(plan.unplaced.length, 1);
     assert.equal(plan.unplaced[0]!.fix.finding.id, "f_0003");
     assert.match(plan.unplaced[0]!.why, /same code as another verified fix/);
+  });
+
+  it("never suggests a fix that was left out of the patch, and counts it as unfixed", () => {
+    const nav = finding("f_0001", SRC, '<nav role="navigaton">');
+    const h = finding("f_0002", SRC, "<h3>Rent a plot</h3>", "heading-order");
+    const out = { ...result(h, "<h3>Rent a plot</h3>", "<h2>Rent a plot</h2>"), leftOut: "correct alone, but not together with the other fixes: x" };
+    const plan = planReview([{ path: "site/index.html", src: SRC, hunks: ALL_LINES, results: [result(nav, '<nav role="navigaton">', '<nav role="navigation">'), out] }], RUN);
+    assert.equal(plan.comments.length, 1);
+    assert.equal(plan.unplaced.length, 0);
+    assert.ok(plan.body.includes("#### Verified alone, not in the patch (1)"));
+    assert.match(plan.body, /`heading-order` `f_0002`: correct alone, but not together/);
+    assert.equal(plan.counts.unfixed, 1);
   });
 
   it("never lets generator text mention people or inject HTML", () => {

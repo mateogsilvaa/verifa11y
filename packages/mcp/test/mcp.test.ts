@@ -74,6 +74,19 @@ describe("verifa11y MCP server, end to end", () => {
     assert.equal(results.conformance, data.conformance);
   });
 
+  it("fix: says which verified fixes are not in the patch, and why", async () => {
+    await writeFile(
+      path.join(root, "outline.html"),
+      '<!doctype html><html lang="en"><head><title>T</title></head><body><main>\n<h1>A</h1>\n<h3>B</h3>\n<p>x</p>\n<h5>C</h5>\n</main></body></html>\n',
+    );
+    const { data, text } = await call(client, "fix", { path: "outline.html" });
+    assert.equal(data.included.length, 1);
+    assert.equal(data.rejected.length, 0);
+    assert.equal(data.leftOut.length, 1);
+    assert.match(data.leftOut[0].reason, /not together with the other fixes/);
+    assert.match(text, /1 left out because of the others/);
+  });
+
   it("fix: mode=auto is explicit and fails clearly without a tier-1 generator", async () => {
     const r = await call(client, "fix", { path: "shop.html", mode: "auto" });
     assert.equal(r.isError, true);

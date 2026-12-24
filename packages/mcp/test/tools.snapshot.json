@@ -415,6 +415,29 @@
             "additionalProperties": false
           }
         },
+        "leftOut": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "findingId": {
+                "type": "string"
+              },
+              "ruleId": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "findingId",
+              "ruleId",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        },
         "skipped": {
           "type": "array",
           "items": {
@@ -485,6 +508,7 @@
         "counts",
         "included",
         "rejected",
+        "leftOut",
         "skipped",
         "diff",
         "diffTruncated",

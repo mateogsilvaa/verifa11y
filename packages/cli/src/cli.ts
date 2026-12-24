@@ -275,9 +275,12 @@ fixOpts(
       await mkdir(o.out, { recursive: true });
       await writeFile(path.join(o.out, "verifa11y.patch"), patch, "utf8");
       const included = pages.flatMap((p) => p.outcomes.filter((x) => x.included));
+      const leftOut = pages.flatMap((p) => p.combinedSkipped).length;
       const sus = included.filter((x) => x.verification.status === "rejected_suspicious").length;
       console.log(
-        `wrote ${path.join(o.out, "verifa11y.patch")}: ${included.length} change(s)${sus ? `, ${sus} marked suspicious (use --strict to leave them out)` : ""}. Apply with: ${applyCommand(path.join(o.out, "verifa11y.patch"), pages[0]?.file ?? o.out)}`,
+        `wrote ${path.join(o.out, "verifa11y.patch")}: ${included.length} change(s)${sus ? `, ${sus} marked suspicious (use --strict to leave them out)` : ""}${
+          leftOut ? `, ${leftOut} left out because of the others (apply the patch, then audit and fix again)` : ""
+        }. Apply with: ${applyCommand(path.join(o.out, "verifa11y.patch"), pages[0]?.file ?? o.out)}`,
       );
     }
     if (store) {

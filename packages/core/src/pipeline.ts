@@ -9,13 +9,14 @@
 //
 // Patches are generated and verified independently against the original
 // file. The ones to ship (verified, plus suspicious unless --strict) are then
-// combined into one patched page (applied back to front, skipping overlaps),
-// and that page is audited once more so the report can say what is left.
+// combined into one patched page, and that page is verified too: a patch that
+// overlaps another, or that is right alone and wrong with the rest, is left
+// out (see combine.ts).
 
 import { mkdir, writeFile } from "node:fs/promises";
-import { diffLines } from "diff";
 import path from "node:path";
 import { auditSource, type AuditResult } from "./audit.js";
+import { settle, type Candidate } from "./combine.js";
 import { collectIds, elementStartingAt, startTagOf } from "./html.js";
 import { readPatchableHtml, templateWarning } from "./input.js";
 import type { Generator } from "./llm.js";
@@ -37,8 +38,10 @@ export interface PatchOutcome {
   verification: Verification;
   /** False when verification is off: a well-formed patch is then "unverified". */
   verified: boolean;
-  /** Goes into the output patch: verified, or suspicious when not strict. */
+  /** The output patch fixes this finding: verified, or suspicious when not strict, and compatible with the rest. */
   included: boolean;
+  /** Why a patch that could have been included is not: it clashes with the others. Its status does not change. */
+  leftOut?: string;
   editStart: number | null;
   editEndOld: number | null;
   after: string | null;
@@ -51,12 +54,13 @@ export interface PageOutcome {
   outcomes: PatchOutcome[];
   usage: Usage;
   ms: number;
-  /** Subset violations left after applying every included patch together. */
+  /** Subset violations left after applying the output patch. */
   remaining: Finding[] | null;
   /** WCAG A/AA violations (any rule) before and after combining. */
   allBefore: number;
   allAfter: number | null;
   combined: string | null;
+  /** Finding ids of the patches left out because they clash with the others. */
   combinedSkipped: string[];
   /** Why the results may be wrong: stylesheets not loaded, template syntax. */
   warnings: string[];
@@ -108,8 +112,12 @@ export interface ProcessOptions {
   log?: (msg: string) => void;
 }
 
-/** Run a rule's tier-0 codemod. Never throws: a crashing codemod declines. */
-export function runCodemod(rule: Rule, finding: Finding, src: string): GenerationResult {
+/**
+ * Run a rule's tier-0 codemod. Never throws: a crashing codemod declines.
+ * `takenIds` are ids other patches of the page add: new ids avoid them, and
+ * the ids of this patch are added to the set.
+ */
+export function runCodemod(rule: Rule, finding: Finding, src: string, takenIds: Set<string> = new Set()): GenerationResult {
   const started = Date.now();
   const result = (patch: Patch | null, error: string | null): GenerationResult => ({
     patch,
@@ -131,7 +139,7 @@ export function runCodemod(rule: Rule, finding: Finding, src: string): Generatio
       element,
       startTag: st?.text ?? null,
       startTagRange: st?.range ?? null,
-      ids: collectIds(parsed),
+      ids: new Set([...collectIds(parsed), ...takenIds]),
     });
     if (!r) return result(null, "codemod declined");
     const patch: Patch = {
@@ -145,6 +153,7 @@ export function runCodemod(rule: Rule, finding: Finding, src: string): Generatio
     // (too large, ambiguous) is a decline, not a proposal.
     const shape = validatePatch(src, finding, patch);
     if (!shape.ok) return result(null, `codemod declined: its edit fails shape validation (${shape.reason})`);
+    for (const id of collectIds(parseSource(shape.applied.patched))) takenIds.add(id);
     return result(patch, null);
   } catch (err) {
     return result(null, `codemod crashed: ${(err as Error).message}`);
@@ -176,10 +185,12 @@ export async function processPage(
     base = await opts.auditLimit(() => auditSource(file, src, { rules: b.rules, probe, resourceRoot }));
   }
 
+  const takenIds = new Set<string>();
+  const targets = new Map<string, Candidate["target"]>();
   const generate = async (f: Finding, rule: Rule | undefined): Promise<GenerationResult | string> => {
     let declined = rule ? "" : "no rule registered for this finding";
     if (rule && opts.mode !== "llm" && rule.fix) {
-      const g = runCodemod(rule, f, src);
+      const g = runCodemod(rule, f, src, takenIds);
       if (g.patch) return g;
       declined = g.error ?? "codemod declined";
     } else if (rule && opts.mode !== "llm") {
@@ -225,6 +236,7 @@ export async function processPage(
         verifyPatch({ file, src, finding: f, patch: g.patch, baseline: base!, rule, checks: opts.checks, regressionImpact: opts.regressionImpact, resourceRoot }),
       );
       verification = out.verification;
+      targets.set(f.id, out.target ?? null);
     }
     const included = verification.status === "verified" || (verification.status === "rejected_suspicious" && !opts.strict);
     log(`  ${f.id} ${f.ruleId} [tier ${g.tier}]: ${verification.status}${verification.reason ? ` (${verification.reason})` : ""}`);
@@ -245,12 +257,25 @@ export async function processPage(
   let combined: string | null = null;
   let combinedSkipped: string[] = [];
   if (opts.verify) {
-    const c = combine(src, outcomes.filter((o) => o.included));
-    combined = c.text;
-    combinedSkipped = c.skipped;
-    const after = await opts.auditLimit(() => auditSource(file, c.text, { rules: ruleIds, resourceRoot }));
-    remaining = after.findings;
-    allAfter = after.all.length;
+    const candidates = outcomes.filter((o) => o.included).map((outcome) => ({ outcome, target: targets.get(outcome.finding.id) ?? null }));
+    const settled = await settle(
+      src,
+      candidates,
+      base!,
+      (text) => opts.auditLimit(() => auditSource(file, text, { rules: ruleIds, probe: probe && { ...probe, visual: [] }, resourceRoot })),
+      { checks: opts.checks, regressionImpact: opts.regressionImpact },
+    );
+    combined = settled.page.text;
+    combinedSkipped = [...settled.leftOut.keys()];
+    remaining = settled.audit.findings;
+    allAfter = settled.audit.all.length;
+    for (const o of outcomes) {
+      const why = settled.leftOut.get(o.finding.id);
+      if (!why) continue;
+      o.included = false;
+      o.leftOut = why;
+      log(`  ${o.finding.id} ${o.finding.ruleId}: left out of the patch (${why})`);
+    }
   }
 
   return {
@@ -267,67 +292,6 @@ export async function processPage(
     combinedSkipped,
     warnings: base?.warnings ?? [templateWarning(src)].filter((w) => w !== null),
   };
-}
-
-interface SubEdit {
-  start: number;
-  end: number;
-  text: string;
-}
-
-/**
- * Split one replacement into minimal line-level edits, in original-file
- * coordinates. A patch that re-levels two headings ten lines apart becomes
- * two small edits instead of one span that would collide with every other
- * patch in between.
- */
-export function subEdits(src: string, start: number, end: number, after: string): SubEdit[] {
-  const before = src.slice(start, end);
-  const out: SubEdit[] = [];
-  let offset = start;
-  let pending: SubEdit | null = null;
-  for (const part of diffLines(before, after)) {
-    if (!part.added && !part.removed) {
-      if (pending) out.push(pending);
-      pending = null;
-      offset += part.value.length;
-      continue;
-    }
-    pending ??= { start: offset, end: offset, text: "" };
-    if (part.removed) {
-      offset += part.value.length;
-      pending.end = offset;
-    } else {
-      pending.text += part.value;
-    }
-  }
-  if (pending) out.push(pending);
-  return out;
-}
-
-/**
- * Apply every included patch to the original file. Each patch is atomic: if
- * any of its edits overlaps an edit already taken, the whole patch is
- * skipped (and reported), never half-applied.
- */
-export function combine(src: string, accepted: PatchOutcome[]): { text: string; skipped: string[] } {
-  const taken: SubEdit[] = [];
-  const skipped: string[] = [];
-  const overlaps = (a: SubEdit, b: SubEdit) => a.start < b.end && b.start < a.end || (a.start === a.end && b.start === b.end && a.start === b.start);
-  const patches = accepted
-    .filter((o) => o.editStart !== null && o.editEndOld !== null && o.after !== null)
-    .sort((a, b) => a.editStart! - b.editStart!);
-  for (const o of patches) {
-    const edits = subEdits(src, o.editStart!, o.editEndOld!, o.after!);
-    if (edits.some((e) => taken.some((t) => overlaps(e, t)))) {
-      skipped.push(o.finding.id);
-      continue;
-    }
-    taken.push(...edits);
-  }
-  let text = src;
-  for (const e of taken.sort((a, b) => b.start - a.start)) text = text.slice(0, e.start) + e.text + text.slice(e.end);
-  return { text, skipped };
 }
 
 /* ---------------------------------------------------------------------- */
@@ -374,6 +338,7 @@ export async function writePageArtifacts(dir: string, page: PageOutcome): Promis
       status: o.verification.status,
       included: o.included,
       reason: o.verification.reason,
+      leftOut: o.leftOut ?? null,
       confidence: o.generation.patch?.confidence ?? null,
       attempts: o.generation.attempts,
       usage: o.generation.usage,

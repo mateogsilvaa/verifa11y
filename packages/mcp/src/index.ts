@@ -377,6 +377,7 @@ export function createServer(opts: ServerOptions = {}): McpServer {
         counts: z.record(z.string(), z.number()),
         included: z.array(z.object({ findingId: z.string(), ruleId: z.string(), tier: z.number(), status: z.string(), rationale: z.string() })),
         rejected: z.array(z.object({ findingId: z.string(), ruleId: z.string(), status: z.string(), reason: z.string().nullable() })),
+        leftOut: z.array(z.object({ findingId: z.string(), ruleId: z.string(), reason: z.string() })),
         skipped: z.array(z.object({ findingId: z.string(), ruleId: z.string(), reason: z.string().nullable() })),
         diff: z.string().nullable(),
         diffTruncated: z.boolean(),
@@ -412,6 +413,7 @@ export function createServer(opts: ServerOptions = {}): McpServer {
           status: o.verification.status,
           included: o.included,
           reason: o.verification.reason,
+          leftOut: o.leftOut ?? null,
           patch: o.generation.patch,
         }));
         await writeFile(path.join(dir, "results.json"), `${JSON.stringify({ ...caveated(), engine, results }, null, 2)}\n`, "utf8");
@@ -429,8 +431,11 @@ export function createServer(opts: ServerOptions = {}): McpServer {
             .filter((o) => o.included)
             .map((o) => ({ findingId: o.finding.id, ruleId: o.finding.ruleId, tier: o.generation.tier, status: o.verification.status, rationale: o.generation.patch?.rationale ?? "" })),
           rejected: page.outcomes
-            .filter((o) => o.generation.patch && !o.included)
+            .filter((o) => o.generation.patch && !o.included && !o.leftOut)
             .map((o) => ({ findingId: o.finding.id, ruleId: o.finding.ruleId, status: o.verification.status, reason: o.verification.reason })),
+          leftOut: page.outcomes
+            .filter((o) => o.leftOut)
+            .map((o) => ({ findingId: o.finding.id, ruleId: o.finding.ruleId, reason: o.leftOut! })),
           skipped: page.outcomes
             .filter((o) => o.verification.status === "skipped")
             .map((o) => ({ findingId: o.finding.id, ruleId: o.finding.ruleId, reason: o.verification.reason })),
@@ -443,6 +448,7 @@ export function createServer(opts: ServerOptions = {}): McpServer {
         const summary =
           `Patch with ${data.included.length} verified change(s) written to ${data.patchPath} (the HTML file was not modified). ` +
           `${data.rejected.length} rejected, ${data.skipped.length} skipped, ${data.remainingFindings ?? "?"} finding(s) left. ` +
+          (data.leftOut.length ? `${data.leftOut.length} left out because of the others: after applying the patch, audit and fix again. ` : "") +
           `Apply with: ${data.applyWith}, then have a person review it.${caution(page.warnings)}`;
         return ok(data, summary);
       } catch (err) {
