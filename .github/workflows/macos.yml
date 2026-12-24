@@ -1,0 +1,32 @@
+name: macos
+
+# The same tests as the `test` job in ci.yml, on macOS. Separate because GitHub sometimes has no macOS runner to give:
+# the job then fails without starting, and in ci.yml that failed the whole run and skipped the benchmark and container
+# jobs. Runs weekly and by hand; run it before every release (docs/publishing.md).
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (macos-latest, node ${{ matrix.node }})
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium-headless-shell
+      - run: npm test
+      - run: node packages/cli/dist/cli.js --version

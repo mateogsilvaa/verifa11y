@@ -29,7 +29,10 @@ Replace `X.Y.Z` with the version.
   (`verifa11y-core`, `verifa11y-rules-core`). Then `npm install --package-lock-only` refreshes the lockfile.
 - Add the entry to `CHANGELOG.md`, write `docs/releases/vX.Y.Z.md`, and update `version` and `date-released` in
   `CITATION.cff`.
-- Commit and push to `main`, then tag that commit and push the tag:
+- Commit and push to `main`. Wait for `ci`, and run the macOS tests, which are not part of it:
+  `gh workflow run macos.yml --ref main` (or the Actions tab, `macos`, Run workflow). If a job says it "was not
+  acquired by Runner", GitHub had no macOS machine and nothing was tested: rerun it.
+- When both are green, tag that commit and push the tag:
 
 ```sh
 git tag vX.Y.Z
