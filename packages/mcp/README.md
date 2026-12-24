@@ -9,7 +9,7 @@ not tell users a page "is accessible". The contract is in [docs/agents.md](https
 
 Version 0.x: the verifa11y Rule API is still experimental (ADR 0006).
 
-- MCP revision 2026-07-28 (`@modelcontextprotocol/server` 2.4.0, pinned); 2025-era hosts still work.
+- MCP revision 2026-07-28 (`@modelcontextprotocol/server` 2.6.0, pinned); 2025-era hosts still work.
 - Tools: `rules`, `audit`, `fix` (writes a `git apply` patch under `<out>/<runId>/`, never edits the HTML), `verify`.
 - Structured results with an output schema; the conformance caveat is in every result.
 - Offline by default (`mode: "codemod"`); a model only with `mode: "auto"` and one configured in the server's
