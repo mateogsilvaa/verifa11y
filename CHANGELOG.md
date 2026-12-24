@@ -3,19 +3,26 @@
 All notable changes. The project follows semver; while it is 0.x, minor versions may break the experimental Rule
 API (ADR 0006).
 
-## Unreleased
+## 0.4.5 (2026-12-25)
+
+Fixes a bug that could give a form field the wrong name. If you applied patches from 0.4.4 or earlier to a form, look for
+repeated `id` values.
 
 ### Fixed
 - **Fixes that were right alone could be wrong together.** In a group of radio buttons with the same `name`, two
   fixes could create the same id, and one option was announced with the name of another, without a warning. New ids are
   now unique, and the page with all the fixes applied is verified too: a fix that clashes with the rest is left out of
-  the patch, with the reason (ADR 0020). **If you applied a patch from 0.4.4 or earlier to a form, look for repeated
-  `id` values.**
+  the patch, with the reason (ADR 0020).
 - **A fix dropped because it overlapped another was listed as included** even when its violation was still there.
 
 ### Added
 - `leftOut` in `summary.json`, in the MCP `fix` result and in the Action's `results.json`: why a verified fix is not in
   the patch. The Action's `unfixed` output counts them.
+
+### Changed
+- The MCP server uses the MCP SDK 2.6.0, and the built-in Anthropic client the Anthropic SDK 1.23.0.
+
+The codemod benchmark gives the same totals as before.
 
 ## 0.4.4 (2026-12-23)
 
