@@ -11,13 +11,14 @@
 // span is keyed to the span itself.
 
 import { auditSource, type AuditResult, type PageViolation } from "./audit.js";
-import type { AppliedPatch } from "./apply.js";
+import { spanOf, type AppliedPatch, type EditSpan } from "./apply.js";
 import { allElements, attr, parseSource, type Element } from "./source.js";
 import type { Rule } from "./rule.js";
 import type { Finding, SuspicionLayer, Verification, ViolationRef } from "./types.js";
 import { validatePatch } from "./validate.js";
 import { textContent } from "./html.js";
-import { deepCheck, probeOptions, type DeepCheckOptions } from "./deepcheck.js";
+import { deepCheck, probeOptions, targetInfo, type DeepCheckOptions } from "./deepcheck.js";
+import type { AxInfo } from "./probe.js";
 import type { Impact } from "./types.js";
 
 export interface VerifyInput {
@@ -39,16 +40,17 @@ export interface VerifyInput {
 }
 
 const IMPACT_ORDER: Impact[] = ["minor", "moderate", "serious", "critical"];
-const atLeast = (i: Impact | null | undefined, min: Impact) =>
-  IMPACT_ORDER.indexOf(i ?? "critical") >= IMPACT_ORDER.indexOf(min);
+/** Whether a new violation of this impact counts against a patch. No minimum: every one does. */
+export const meetsImpact = (i: Impact | null | undefined, min: Impact | undefined) =>
+  !min || IMPACT_ORDER.indexOf(i ?? "critical") >= IMPACT_ORDER.indexOf(min);
 
 export interface VerifyOutput {
   verification: Verification;
   /** Patched source, when the patch could be applied. */
   patched: string | null;
+  /** The target element's role and name on the patched page, when the accessibility tree was read. */
+  target?: AxInfo | null;
 }
-
-const REGION = "R";
 
 /** Deep-check reasons carry their layer as a prefix (see deepcheck.ts). */
 function deepLayer(reason: string): SuspicionLayer {
@@ -93,8 +95,8 @@ export async function verifyPatch(input: VerifyInput): Promise<VerifyOutput> {
 
   const cmp = compare(baseline.all, after.all, finding, applied);
   const min = input.regressionImpact;
-  const tolerated = min ? cmp.newViolations.filter((v) => !atLeast(v.impact, min)) : [];
-  if (min) cmp.newViolations = cmp.newViolations.filter((v) => atLeast(v.impact, min));
+  const tolerated = min ? cmp.newViolations.filter((v) => !meetsImpact(v.impact, min)) : [];
+  if (min) cmp.newViolations = cmp.newViolations.filter((v) => meetsImpact(v.impact, min));
   const sus = suspicionReasons(src, applied, finding);
   const flaggedBy = new Set<SuspicionLayer>(sus.length ? ["static"] : []);
   let checks: Verification["checks"];
@@ -134,24 +136,29 @@ export async function verifyPatch(input: VerifyInput): Promise<VerifyOutput> {
     verification.status = "rejected_suspicious";
     verification.reason = sus.join("; ");
   }
-  return { verification, patched: applied.patched };
+  const target = after.probe ? targetInfo(src, applied.patched, [spanOf(applied)], after.probe, finding) : null;
+  return { verification, patched: applied.patched, target };
 }
 
 /* ---------------------------------------------------------------------- */
 
-function keyBefore(v: PageViolation, ap: AppliedPatch): string {
+function keyBefore(v: Pick<PageViolation, "ruleId" | "selector" | "sourceRange">, spans: EditSpan[]): string {
   if (!v.sourceRange) return `${v.ruleId}|sel:${v.selector}`;
   const o = v.sourceRange.start;
-  if (o < ap.editStart) return `${v.ruleId}|${o}`;
-  if (o >= ap.editEndOld) return `${v.ruleId}|${o + (ap.editEndNew - ap.editEndOld)}`;
-  return `${v.ruleId}|${REGION}`;
+  let delta = 0;
+  for (const [i, s] of spans.entries()) {
+    if (o >= s.oldEnd) delta = s.newEnd - s.oldEnd;
+    else if (o >= s.oldStart) return `${v.ruleId}|R${i}`;
+    else break;
+  }
+  return `${v.ruleId}|${o + delta}`;
 }
 
-function keyAfter(v: PageViolation, ap: AppliedPatch): string {
+function keyAfter(v: PageViolation, spans: EditSpan[]): string {
   if (!v.sourceRange) return `${v.ruleId}|sel:${v.selector}`;
   const o = v.sourceRange.start;
-  if (o >= ap.editStart && o < ap.editEndNew) return `${v.ruleId}|${REGION}`;
-  return `${v.ruleId}|${o}`;
+  const i = spans.findIndex((s) => o >= s.newStart && o < s.newEnd);
+  return i >= 0 ? `${v.ruleId}|R${i}` : `${v.ruleId}|${o}`;
 }
 
 export function compare(
@@ -160,17 +167,24 @@ export function compare(
   finding: Finding,
   ap: AppliedPatch,
 ): { ruleGone: boolean; newViolations: ViolationRef[] } {
-  const targetKey = keyBefore(
-    { ruleId: finding.ruleId, impact: finding.impact, selector: finding.selector, sourceRange: finding.sourceRange, sourceLines: finding.sourceLines },
-    ap,
-  );
-  const afterKeys = after.map((v) => keyAfter(v, ap));
-  const ruleGone = !afterKeys.includes(targetKey);
+  const { persists, newViolations } = compareSpans(before, after, [finding], [spanOf(ap)]);
+  return { ruleGone: persists.length === 0, newViolations };
+}
+
+/** The same comparison for any number of edits (sorted, not overlapping) and targets. */
+export function compareSpans(
+  before: PageViolation[],
+  after: PageViolation[],
+  targets: Finding[],
+  spans: EditSpan[],
+): { persists: Finding[]; newViolations: ViolationRef[] } {
+  const afterKeys = after.map((v) => keyAfter(v, spans));
+  const persists = targets.filter((f) => afterKeys.includes(keyBefore(f, spans)));
 
   // Multiset difference: after - before.
   const pool = new Map<string, number>();
   for (const v of before) {
-    const k = keyBefore(v, ap);
+    const k = keyBefore(v, spans);
     pool.set(k, (pool.get(k) ?? 0) + 1);
   }
   const newViolations: ViolationRef[] = [];
@@ -180,10 +194,10 @@ export function compare(
     if (n > 0) pool.set(k, n - 1);
     else newViolations.push({ ruleId: v.ruleId, impact: v.impact, selector: v.selector, sourceLines: v.sourceLines });
   });
-  return { ruleGone, newViolations };
+  return { persists, newViolations };
 }
 
-function summarize(vs: ViolationRef[]): string {
+export function summarize(vs: ViolationRef[]): string {
   return vs
     .slice(0, 5)
     .map((v) => `${v.ruleId} at ${v.sourceLines ? `line ${v.sourceLines.start}` : v.selector}`)

@@ -33,9 +33,8 @@ export {
   type Generator,
   type LlmOptions,
 } from "./llm.js";
+export { combine, subEdits, type Combined } from "./combine.js";
 export {
-  combine,
-  subEdits,
   countBy,
   limiter,
   pagePatch,

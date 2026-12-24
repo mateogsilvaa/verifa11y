@@ -62,7 +62,7 @@ claude mcp add verifa11y -- npx -y verifa11y-mcp --root .
 |---|---|---|---|
 | `rules` | none | every rule: `id`, `version`, `axe`, `wcag`, `tier`, `hasCodemod`, `description`, `declines`, `deprecated` | read-only, idempotent |
 | `audit` | `path`; optional `level` (1 = structural rules, 2 = also contrast; default 2) | `findings` (id, rule, WCAG, impact, source `lines` and text, `tier`, `hasCodemod`, help, guidance), `truncated`, `otherWcagViolations` | read-only, idempotent |
-| `fix` | `path`; optional `mode` (`codemod` default, `auto`), `strict` (default `true`), `out` (default `.verifa11y`), `limit` | `runId`, `patchPath` (`<out>/<runId>/verifa11y.patch`), `applyWith`, `counts` per status, `included`, `rejected` with reasons, `skipped` with causes, `diff` (inline up to 20 kB), `remainingFindings` | writes only under `<out>/<runId>/`, idempotent |
+| `fix` | `path`; optional `mode` (`codemod` default, `auto`), `strict` (default `true`), `out` (default `.verifa11y`), `limit` | `runId`, `patchPath` (`<out>/<runId>/verifa11y.patch`), `applyWith`, `counts` per status, `included`, `rejected` with reasons, `leftOut` (right alone, but not next to the other fixes: apply the patch, then `audit` and `fix` again), `skipped` with causes, `diff` (inline up to 20 kB), `remainingFindings` | writes only under `<out>/<runId>/`, idempotent |
 | `verify` | `path`, `patch` (`findingId`, `before`, `after`, optional `rationale`, `confidence`) | `verification`: `status`, `verified`, `reason`, `newViolations`, `accessibilityTree`, `focus`, `visual`, `diff` | read-only |
 
 `audit`, `fix` and `verify` also return `warnings`: why the results may be wrong (a stylesheet that was not loaded,

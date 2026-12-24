@@ -34,6 +34,7 @@ interface SummaryRow {
   findingId: string;
   status: VerificationStatus;
   reason: string | null;
+  leftOut: string | null;
   tier: 0 | 1 | null;
 }
 
@@ -112,7 +113,7 @@ async function auditOne(file: string, dir: string, o: { mode: string; strict: bo
     if (!finding) continue;
     const patchFile = path.join(fixDir, `${row.findingId}.patch.json`);
     const patch = existsSync(patchFile) ? await readJson<Patch>(patchFile) : null;
-    results.push({ finding, status: row.status, reason: row.reason, tier: row.tier, patch });
+    results.push({ finding, status: row.status, reason: row.reason, leftOut: row.leftOut, tier: row.tier, patch });
   }
   const patchFile = path.join(fixDir, "verifa11y.patch");
   return { results, patch: existsSync(patchFile) ? await readFile(patchFile, "utf8") : "" };
@@ -229,6 +230,7 @@ export async function run(): Promise<number> {
             line: r.finding.sourceLines?.start ?? null,
             status: r.status,
             reason: r.reason,
+            leftOut: r.leftOut ?? null,
             tier: r.tier,
             patch: r.patch,
             suggested: plan.suggestions.some((s) => s.path === f.path && s.fixes.includes(r)),

@@ -85,7 +85,7 @@ or skipped, never suggested.
 | `suggested` | Verified fixes posted as suggestions. |
 | `suspicious` | Patches that silenced a violation suspiciously: need a human, never suggested. |
 | `skipped` | Findings nothing was attempted for: need a human. |
-| `unfixed` | Findings without a verified fix, plus files that could not be audited. |
+| `unfixed` | Findings the patch does not fix, plus files that could not be audited. |
 | `patch` | Path of the combined `git apply` patch. |
 | `results` | Path of `results.json`: every finding, its status, reason and patch, with `conformance` and `caveats`. |
 | `review-url` | URL of the review, when one was posted. |
@@ -95,11 +95,12 @@ or skipped, never suggested.
 - **Inline suggestions: verified fixes only.** A fix is suggested when the verifier accepted it (axe no longer reports
   the violation, no new WCAG A/AA violation, the static, accessibility-tree, focus-order and visual checks found
   nothing worse) and it sits on lines the pull request's diff shows. Fixes that touch the same line are merged into
-  one suggestion, so accepting them as a batch cannot conflict; of two fixes that edit the same code, only the first
-  is suggested.
+  one suggestion, so accepting them as a batch cannot conflict; of two fixes that clash (same code, or right alone and
+  wrong together), only one is suggested.
 - **The review body accounts for every finding:** verified fixes it could not suggest inline (outside the changed
-  lines, or not expressible as a suggestion) with their diff, **suspicious patches (never suggested)**, patches the
-  verifier rejected, skipped findings, and files that could not be audited, each with its reason. Then the caveats.
+  lines, or not expressible as a suggestion) with their diff, fixes left out because of the others, **suspicious
+  patches (never suggested)**, patches the verifier rejected, skipped findings, and files that could not be audited,
+  each with its reason. Then the caveats.
 - **No duplicates.** A suggestion carries a content key and is not posted again on a later push; when nothing
   changed since the last verifa11y review, no new review is posted. A clean audit posts no review.
 

@@ -21,6 +21,8 @@ export interface FindingResult {
   finding: Finding;
   status: VerificationStatus;
   reason: string | null;
+  /** Why a verified fix is not in the patch: it clashes with the others. Never suggested next to them. */
+  leftOut?: string | null;
   /** 0 = codemod, 1 = generator; null when nothing was generated. */
   tier: 0 | 1 | null;
   patch: Patch | null;
@@ -119,7 +121,7 @@ export function placeFixes(file: FileReport): { suggestions: Suggestion[]; unpla
 
   const located: Located[] = [];
   for (const fix of file.results) {
-    if (fix.status !== "verified" || !fix.patch) continue;
+    if (fix.status !== "verified" || fix.leftOut || !fix.patch) continue;
     const v = validatePatch(src, fix.finding, fix.patch);
     if (!v.ok) {
       unplaced.push({ path: file.path, fix, line: fix.finding.sourceLines?.start ?? null, why: `the patch no longer applies (${v.reason})`, diff: "" });
