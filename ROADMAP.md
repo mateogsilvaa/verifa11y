@@ -24,7 +24,8 @@ than half-working codemods for templates.
 - [x] Real tests, including a sabotage test: the verifier must reject every deliberately fake fix
 - [x] Pinned axe-core and Playwright; engine versions in every report
 - [x] CONTRIBUTING, CODE_OF_CONDUCT, GOVERNANCE, rule author guide, issue and PR templates, ADRs
-- [x] CI matrix (Linux, Windows, macOS × Node 20, 22, 24), lockfile installs
+- [x] CI matrix (Linux and Windows × Node 20, 22, 24 on every change; macOS weekly and before a release), lockfile
+      installs
 - [x] No telemetry, stated in the README
 - [ ] `verifa11y-rules-wcag22` package (waits for phase 3, see ADR 0006)
 
