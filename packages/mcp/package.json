@@ -57,10 +57,10 @@
     "verifa11y-core": "0.4.4",
     "verifa11y-rules-core": "0.4.4",
     "zod": "4.6.7",
-    "@modelcontextprotocol/server": "2.4.0"
+    "@modelcontextprotocol/server": "2.6.0"
   },
   "devDependencies": {
-    "@modelcontextprotocol/client": "2.4.0"
+    "@modelcontextprotocol/client": "2.6.0"
   },
   "scripts": {
     "prepack": "node ../../scripts/prepack.mjs"
