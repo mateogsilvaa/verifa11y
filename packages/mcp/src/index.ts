@@ -12,7 +12,7 @@
 import { randomBytes } from "node:crypto";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { McpServer } from "@modelcontextprotocol/server";
@@ -24,6 +24,7 @@ import {
   LlmGenerator,
   auditSource,
   countBy,
+  encodingWarning,
   engineVersions,
   applyCommand,
   gitRoot,
@@ -32,6 +33,8 @@ import {
   limiter,
   probeOptions,
   processPage,
+  readHtml,
+  readPatchableHtml,
   truncate,
   verifyPatch,
   WARNING,
@@ -121,6 +124,9 @@ const VerificationOut = z.object({
   diff: z.string().nullable(),
 });
 
+/** Why the results may be wrong: stylesheets not loaded, template syntax, encoding. Tell the user. */
+const Warnings = z.array(z.string()).describe("Reasons the results may be wrong; tell the user");
+
 const Engine = z.record(z.string(), z.string());
 
 export function createServer(opts: ServerOptions = {}): McpServer {
@@ -130,7 +136,8 @@ export function createServer(opts: ServerOptions = {}): McpServer {
   const auditLimit = limiter(2);
   const engine = mcpEngine();
 
-  const inRoots = (real: string) => roots.some((r) => real === r || real.startsWith(r + path.sep));
+  const inside = (r: string, real: string) => real === r || real.startsWith(r.endsWith(path.sep) ? r : r + path.sep);
+  const inRoots = (real: string) => roots.some((r) => inside(r, real));
 
   /** An existing .html file inside the roots, after resolving symlinks. */
   const inputFile = (p: string): string => {
@@ -169,12 +176,15 @@ export function createServer(opts: ServerOptions = {}): McpServer {
     return rule?.detect ? rule.detect(f) : true;
   };
 
+  /** The widest allowed root that holds the file: pages may load styles, images and fonts from it, never from outside. */
+  const resourceRoot = (file: string) => roots.filter((r) => inside(r, file)).sort((a, b) => a.length - b.length)[0]!;
+
   /** Audit with the verifier's probes, cached by content: finding ids are stable for the same content. */
   const auditCached = async (file: string, src: string): Promise<AuditResult> => {
     const key = `${file}\n${createHash("sha256").update(src).digest("hex")}`;
     const hit = audits.get(key);
     if (hit) return hit;
-    const r = await auditLimit(() => auditSource(file, src, { rules: registry.axeIds(), filter, probe: probeOptions(DEFAULT_DEEP_CHECKS) }));
+    const r = await auditLimit(() => auditSource(file, src, { rules: registry.axeIds(), filter, probe: probeOptions(DEFAULT_DEEP_CHECKS), resourceRoot: resourceRoot(file) }));
     if (audits.size >= 20) audits.delete(audits.keys().next().value!);
     audits.set(key, r);
     return r;
@@ -203,6 +213,7 @@ export function createServer(opts: ServerOptions = {}): McpServer {
     content: [{ type: "text" as const, text: `${WARNING}\n\n${summary}\n\n${JSON.stringify(data, null, 2)}` }],
     structuredContent: data,
   });
+  const caution = (warnings: string[]) => warnings.map((w) => ` Warning: ${w}.`).join("");
   const fail = (err: unknown) => ({
     content: [{ type: "text" as const, text: `${WARNING}\n\nerror: ${(err as Error).message}` }],
     isError: true,
@@ -308,6 +319,7 @@ export function createServer(opts: ServerOptions = {}): McpServer {
         findings: z.array(FindingOut),
         truncated: z.boolean(),
         otherWcagViolations: z.number(),
+        warnings: Warnings,
         engine: Engine,
       }),
       annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
@@ -315,8 +327,9 @@ export function createServer(opts: ServerOptions = {}): McpServer {
     async ({ path: p, level }) => {
       try {
         const file = inputFile(p);
-        const src = await readFile(file, "utf8");
+        const { text: src, encoding } = await readHtml(file);
         const r = await auditCached(file, src);
+        const warnings = [encodingWarning(encoding), ...r.warnings].filter((w) => w !== null);
         const levelRules = new Set(registry.axeIds(level ?? 2));
         const all = r.findings.filter((f) => levelRules.has(f.ruleId));
         const data = {
@@ -325,10 +338,11 @@ export function createServer(opts: ServerOptions = {}): McpServer {
           findings: all.slice(0, LIMITS.maxFindings).map(summarize),
           truncated: all.length > LIMITS.maxFindings,
           otherWcagViolations: r.all.length - r.findings.length,
+          warnings,
           engine,
         };
         const tiers = countBy(data.findings.map((f) => (f.hasCodemod ? "tier 0 (codemod may fix)" : "needs judgment")));
-        return ok(data, `${all.length} finding(s): ${Object.entries(tiers).map(([k, v]) => `${v} ${k}`).join(", ") || "none in the patched rules"}.`);
+        return ok(data, `${all.length} finding(s): ${Object.entries(tiers).map(([k, v]) => `${v} ${k}`).join(", ") || "none in the patched rules"}.${caution(warnings)}`);
       } catch (err) {
         return fail(err);
       }
@@ -367,6 +381,7 @@ export function createServer(opts: ServerOptions = {}): McpServer {
         diff: z.string().nullable(),
         diffTruncated: z.boolean(),
         remainingFindings: z.number().nullable(),
+        warnings: Warnings,
         engine: Engine,
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -377,12 +392,12 @@ export function createServer(opts: ServerOptions = {}): McpServer {
         const mode = a.mode ?? "codemod";
         const strict = a.strict ?? true;
         const llm = mode === "auto" ? tier1() : null;
-        const src = await readFile(file, "utf8");
+        const src = await readPatchableHtml(file);
         const baseline = await auditCached(file, src);
         const page = await processPage(
           file,
           baseline.findings,
-          { registry, mode, llm, verify: true, strict, limit: a.limit, checks: DEFAULT_DEEP_CHECKS, genLimit: limiter(2), auditLimit },
+          { registry, mode, llm, verify: true, strict, limit: a.limit, checks: DEFAULT_DEEP_CHECKS, resourceRoot: resourceRoot(file), genLimit: limiter(2), auditLimit },
           baseline,
         );
         const { dir, runId } = await runDir(a.out ?? ".verifa11y");
@@ -422,12 +437,13 @@ export function createServer(opts: ServerOptions = {}): McpServer {
           diff: patch.length <= LIMITS.maxInlineDiff ? patch : null,
           diffTruncated: patch.length > LIMITS.maxInlineDiff,
           remainingFindings: page.remaining?.length ?? null,
+          warnings: page.warnings,
           engine,
         };
         const summary =
           `Patch with ${data.included.length} verified change(s) written to ${data.patchPath} (the HTML file was not modified). ` +
           `${data.rejected.length} rejected, ${data.skipped.length} skipped, ${data.remainingFindings ?? "?"} finding(s) left. ` +
-          `Apply with: ${data.applyWith}, then have a person review it.`;
+          `Apply with: ${data.applyWith}, then have a person review it.${caution(page.warnings)}`;
         return ok(data, summary);
       } catch (err) {
         return fail(err);
@@ -455,13 +471,13 @@ export function createServer(opts: ServerOptions = {}): McpServer {
           confidence: z.enum(["high", "medium", "low"]).optional(),
         }),
       }),
-      outputSchema: z.object({ ...Caveated, verification: VerificationOut, engine: Engine }),
+      outputSchema: z.object({ ...Caveated, verification: VerificationOut, warnings: Warnings, engine: Engine }),
       annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
     },
     async ({ path: p, patch }) => {
       try {
         const file = inputFile(p);
-        const src = await readFile(file, "utf8");
+        const src = await readPatchableHtml(file);
         const baseline = await auditCached(file, src);
         const finding = baseline.findings.find((f) => f.id === patch.findingId);
         if (!finding) throw new Error(`no finding ${patch.findingId} in ${p}; call audit again (ids change when the file changes)`);
@@ -473,7 +489,7 @@ export function createServer(opts: ServerOptions = {}): McpServer {
           confidence: patch.confidence ?? "medium",
         };
         const { verification: v } = await auditLimit(() =>
-          verifyPatch({ file, src, finding, patch: full, baseline, rule: registry.forFinding(finding), checks: DEFAULT_DEEP_CHECKS }),
+          verifyPatch({ file, src, finding, patch: full, baseline, rule: registry.forFinding(finding), checks: DEFAULT_DEEP_CHECKS, resourceRoot: resourceRoot(file) }),
         );
         const data = {
           ...caveated(),
@@ -489,13 +505,14 @@ export function createServer(opts: ServerOptions = {}): McpServer {
             visual: v.checks?.visual?.map((x) => ({ viewport: x.viewport, changeOutside: x.changeOutside, layoutShift: x.layoutShift })) ?? null,
             diff: v.diff ?? null,
           },
+          warnings: baseline.warnings,
           engine,
         };
         const summary =
           v.status === "verified"
             ? "verified: the edit can be suggested to the user for review."
             : `${v.status}: do not suggest this edit. Reason: ${v.reason ?? "n/a"}`;
-        return ok(data, summary);
+        return ok(data, summary + caution(baseline.warnings));
       } catch (err) {
         return fail(err);
       }

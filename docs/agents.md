@@ -14,6 +14,7 @@ anything. This document defines what its results mean; agents must not claim mor
 | `rejected_suspicious` | the patch makes axe quiet in a way that looks like hiding, silencing or damaging the page; the reason says which check fired. Listed in the report for human review. **With `strict` (the MCP default) it is not in the patch.** |
 | `rejected_invalid` | the patch was malformed: wrong shape, `before` not found verbatim in the file, too large. |
 | `rejected_apply_failed` | `before` matched more than one place, or the patched page could not be loaded. |
+| `unverified` | `fix` ran without `--verify`: the patch is well-formed and nothing else is known. Never present it as a fix. Not produced over MCP. |
 | `skipped` | nothing was attempted (see below). |
 
 `verified` does **not** mean: WCAG conformance; that a person reviewed it; that the alternative text is *right*
@@ -64,13 +65,18 @@ claude mcp add verifa11y -- npx -y verifa11y-mcp --root .
 | `fix` | `path`; optional `mode` (`codemod` default, `auto`), `strict` (default `true`), `out` (default `.verifa11y`), `limit` | `runId`, `patchPath` (`<out>/<runId>/verifa11y.patch`), `applyWith`, `counts` per status, `included`, `rejected` with reasons, `skipped` with causes, `diff` (inline up to 20 kB), `remainingFindings` | writes only under `<out>/<runId>/`, idempotent |
 | `verify` | `path`, `patch` (`findingId`, `before`, `after`, optional `rationale`, `confidence`) | `verification`: `status`, `verified`, `reason`, `newViolations`, `accessibilityTree`, `focus`, `visual`, `diff` | read-only |
 
+`audit`, `fix` and `verify` also return `warnings`: why the results may be wrong (a stylesheet that was not loaded,
+template syntax, an encoding other than UTF-8). Tell the user about them; no contrast findings on a page without its
+stylesheet means nothing.
+
 Every result also has `conformance`, `caveats` and `engine` (versions of verifa11y, axe-core, Playwright, Node and the
 MCP SDK). The `fix-accessibility` prompt encodes the workflow above.
 
 **Limits and safety.** Only `.html` files inside the roots (`--root`, repeatable, or `VERIFA11Y_MCP_ROOT`; default: the
 working directory), after resolving symlinks; files up to 2 MB; at most 500 findings per `audit`. Writes go only to a
-new directory per run, so parallel agents never overwrite each other. Pages are rendered with scripts blocked and every
-network request outside the file's directory aborted. There is no site crawling and no benchmark over MCP.
+new directory per run, so parallel agents never overwrite each other. Pages are rendered with scripts blocked and
+every network request aborted; stylesheets, images and fonts load from inside the root only. Files must be UTF-8 to be
+patched. There is no site crawling and no benchmark over MCP.
 
 **Tier 1 over MCP and cost.** `mode: "auto"` uses `VERIFA11Y_GENERATOR_CMD` or `ANTHROPIC_API_KEY` from the server's
 environment (default model `claude-haiku-5-5` with low effort, override with `VERIFA11Y_MODEL`). If the agent calling

@@ -238,6 +238,13 @@
         "otherWcagViolations": {
           "type": "number"
         },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Reasons the results may be wrong; tell the user"
+        },
         "engine": {
           "type": "object",
           "propertyNames": {
@@ -255,6 +262,7 @@
         "findings",
         "truncated",
         "otherWcagViolations",
+        "warnings",
         "engine"
       ],
       "additionalProperties": false
@@ -448,6 +456,13 @@
             "null"
           ]
         },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Reasons the results may be wrong; tell the user"
+        },
         "engine": {
           "type": "object",
           "propertyNames": {
@@ -474,6 +489,7 @@
         "diff",
         "diffTruncated",
         "remainingFindings",
+        "warnings",
         "engine"
       ],
       "additionalProperties": false
@@ -708,6 +724,13 @@
           ],
           "additionalProperties": false
         },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Reasons the results may be wrong; tell the user"
+        },
         "engine": {
           "type": "object",
           "propertyNames": {
@@ -722,6 +745,7 @@
         "conformance",
         "caveats",
         "verification",
+        "warnings",
         "engine"
       ],
       "additionalProperties": false

@@ -45,12 +45,18 @@ verifa11y bench --corpus ./corpus --report report.md [--mode ...] [--strict] [--
 git apply patches/verifa11y.patch
 ```
 
-- `--verify` is off by default for `fix` only to iterate quickly while developing; without it no `.patch` is written.
+- `--verify` is off by default for `fix` only to iterate quickly while developing; without it every
+  well-formed patch is `unverified` and `verifa11y.patch` is empty.
 - Verifier options (`fix`, `bench`): `--no-ax`, `--no-focus`, `--visual desktop,mobile|none`,
   `--max-visual-change <percent>`, `--max-layout-shift <n>`, `--regression-impact minor|moderate|serious|critical`.
 - Tier 1: `--generator-cmd`, `--generator-input text|json`, `--model` (built-in client, default `claude-opus-5-5`),
   `--effort`, `--concurrency`. `--limit N` caps findings per file.
 
-`fix` writes `verifa11y.patch` (paths relative to the current directory, for `git apply` from the repository root) and,
+Input files must be `.html` or `.htm`, and UTF-8 to be patched (other encodings can be audited). Local stylesheets,
+images and fonts load from anywhere in the git repository; for `/css/site.css`, the nearest folder that has the file
+is used. A `warning:` on stderr means the results may be wrong: a stylesheet was not found or is remote, or the page
+still has template syntax.
+
+`fix` writes `verifa11y.patch` (paths relative to the repository root, for `git apply`) and,
 per finding, `<id>.patch.json`, `<id>.verification.json` (with the accessibility-tree, focus and visual results) and
 `<id>.diff`.

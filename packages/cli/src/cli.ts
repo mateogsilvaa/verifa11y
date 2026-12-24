@@ -26,6 +26,7 @@ import {
   limiter,
   metricsFile,
   processPage,
+  readPatchableHtml,
   renderReport,
   applyCommand,
   toPatchPath,
@@ -107,6 +108,19 @@ function makeLlm(o: GenOpts): Generator | null {
     return null;
   }
   return new LlmGenerator({ model: o.model, effort: o.effort });
+}
+
+/** Reasons the results for a file may be wrong, on stderr (as annotations in GitHub Actions). */
+function warn(file: string, warnings: string[]): void {
+  for (const w of warnings) {
+    if (process.env.GITHUB_ACTIONS === "true") {
+      const esc = (s: string) => s.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+      const prop = esc(file).replace(/:/g, "%3A").replace(/,/g, "%2C");
+      console.log(`::warning file=${prop}::verifa11y: ${esc(w)}`);
+    } else {
+      console.error(`warning: ${file}: ${w}`);
+    }
+  }
 }
 
 async function readFindings(file: string): Promise<Finding[]> {
@@ -196,6 +210,7 @@ program
   .action(async (file: string, o: { out: string; level: "1" | "2" }) => {
     const r = await auditFile(file, { rules: registry.axeIds(Number(o.level) as 1 | 2), filter: ruleFilter });
     await writeJson(o.out, r.findings);
+    warn(file, r.warnings);
     console.log(`${r.findings.length} finding(s) in ${file} (${(r.ms / 1000).toFixed(1)} s, axe ${r.axeVersion})`);
     for (const [rule, n] of Object.entries(countBy(r.findings.map((f) => f.ruleId)))) {
       console.log(`  ${rule}: ${n} (tier ${registry.forFinding({ ruleId: rule } as Finding)?.tier ?? "?"})`);
@@ -245,12 +260,14 @@ fixOpts(
         log: console.log,
       });
       pages.push(page);
+      warn(file, page.warnings);
       store?.savePageOutcome(runId!, page);
       const dir = groups.size > 1 ? path.join(o.out, path.basename(file, path.extname(file))) : o.out;
       await writePageArtifacts(dir, page);
       const st = countBy(page.outcomes.map((x) => x.verification.status));
       console.log(`  ${JSON.stringify(st)}${page.remaining ? `; ${page.remaining.length} subset violation(s) left after the patch` : ""}`);
     }
+    if (!o.verify) console.log("Nothing was verified and no patch was written. Add --verify to check every fix.");
     if (o.verify) {
       const patch = gitPatch(
         pages.filter((p) => p.combined !== null).map((p) => ({ path: toPatchPath(p.file), before: p.src, after: p.combined! })),
@@ -390,9 +407,10 @@ program
   .option("--findings <file>", "findings.json the patch refers to (default: re-audit the file)")
   .option("--out <file>", "write verification.json here")
   .action(async (file: string, patchFile: string, o: { findings?: string; out?: string }) => {
-    const src = await readFile(file, "utf8");
+    const src = await readPatchableHtml(file);
     const patch = JSON.parse(await readFile(patchFile, "utf8")) as { findingId?: string };
     const baseline = await auditSource(file, src, { rules: registry.axeIds(), filter: ruleFilter });
+    warn(file, baseline.warnings);
     const findings = o.findings ? await readFindings(o.findings) : baseline.findings;
     const finding = findings.find((f) => f.id === patch.findingId);
     if (!finding) throw new Error(`finding ${patch.findingId} not found ${o.findings ? `in ${o.findings}` : `in a fresh audit of ${file}`}`);
@@ -489,6 +507,8 @@ fixOpts(
     await mkdir(path.dirname(path.resolve(o.report)), { recursive: true });
     await writeFile(o.report, renderReport(input), "utf8");
     await writeJson(path.join(o.out, "metrics.json"), metricsFile(input));
+    const doubtful = pages.filter((p) => p.warnings.length > 0).length;
+    if (doubtful) console.log(`${doubtful} page(s) have warnings (stylesheets not loaded, template syntax): see "warnings" in their summary.json`);
     console.log(`wrote ${o.report} (${((Date.now() - started) / 1000).toFixed(1)} s)`);
   },
 );

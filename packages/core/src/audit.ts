@@ -10,6 +10,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import type { Page } from "playwright";
 import { withPage } from "./browser.js";
+import { encodingWarning, readHtml, stylesheetWarning, templateWarning } from "./input.js";
 import { probePage, type Probe, type ProbeOptions } from "./probe.js";
 import { extractNodeContext } from "./context.js";
 import { REGRESSION_TAGS, wcagFromTags } from "./wcag.js";
@@ -72,6 +73,8 @@ export interface AuditResult {
   axeVersion: string;
   /** Accessibility tree, focus order and captures, when requested. */
   probe?: Probe;
+  /** Why the results may be wrong: stylesheets not loaded, template syntax, encoding. */
+  warnings: string[];
   ms: number;
 }
 
@@ -82,12 +85,17 @@ export interface AuditOptions {
   filter?: (f: Finding) => boolean;
   /** Also read the accessibility tree, focus order and/or screenshots (for the verifier). */
   probe?: ProbeOptions;
+  /** Folder that local resources must be in; see PageOptions. */
+  resourceRoot?: string;
 }
 
 /** Audit a file on disk. */
 export async function auditFile(file: string, opts: AuditOptions = {}): Promise<AuditResult> {
-  const src = await readFile(file, "utf8");
-  return auditSource(file, src, opts);
+  const { text, encoding } = await readHtml(file);
+  const r = await auditSource(file, text, opts);
+  const w = encodingWarning(encoding);
+  if (w) r.warnings.unshift(w);
+  return r;
 }
 
 /**
@@ -102,13 +110,19 @@ export async function auditSource(
 ): Promise<AuditResult> {
   const started = Date.now();
   const subset = opts.rules ?? [];
-  const { version, violations, probe } = await withPage(file, src, async (page) => {
-    const run = await runAxe(page, subset);
-    return { ...run, probe: opts.probe ? await probePage(page, opts.probe) : undefined };
-  });
+  const { version, violations, probe, unloaded } = await withPage(
+    file,
+    src,
+    async (page, unloaded) => {
+      const run = await runAxe(page, subset);
+      return { ...run, unloaded, probe: opts.probe ? await probePage(page, opts.probe) : undefined };
+    },
+    { resourceRoot: opts.resourceRoot },
+  );
+  const warnings = [templateWarning(src), stylesheetWarning(unloaded)].filter((w) => w !== null);
   const sourceFile = toPosix(path.relative(process.cwd(), path.resolve(file)));
   const { findings, all } = normalize(violations, subset, { src, sourceFile, filter: opts.filter });
-  return { sourceFile, rules: subset, findings, all, axeVersion: version, probe, ms: Date.now() - started };
+  return { sourceFile, rules: subset, findings, all, axeVersion: version, probe, warnings, ms: Date.now() - started };
 }
 
 /** Raw axe output for a page that is already loaded (file mode or URL mode). */

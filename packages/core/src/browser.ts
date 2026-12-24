@@ -5,18 +5,27 @@
 // Pages are not loaded from file:// URLs. Instead every page is served from a
 // fake origin through request interception: the page itself is served from
 // memory (so the verifier can audit a patched copy without writing it next to
-// the original), and relative resources (CSS, images) are served from the
-// original file's directory, so a patched copy renders exactly like the
+// the original), and local resources (CSS, images) are served from disk, where
+// the original page would find them, so a patched copy renders exactly like the
 // original would. Requests to any other origin are aborted, which keeps
-// audits offline and deterministic.
+// audits offline and deterministic. Stylesheets that could not be loaded are
+// reported, because contrast cannot be judged without them (ADR 0019).
 
 import { spawn } from "node:child_process";
-import { readFile } from "node:fs/promises";
+import { readFile, realpath } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { chromium, type Browser, type Page } from "playwright";
+import { isInside, type UnloadedStylesheet } from "./input.js";
+import { gitRoot } from "./patchfile.js";
 
 const ORIGIN = "http://verifa11y.local";
+/**
+ * Files are served under this prefix, by their path from the resource root.
+ * References relative to the page keep it; root-absolute ones (/css/x.css) do
+ * not, which is how the two are told apart.
+ */
+const FILES = "/~/";
 
 let browserPromise: Promise<Browser> | null = null;
 
@@ -84,8 +93,25 @@ const MIME: Record<string, string> = {
   ".ico": "image/x-icon",
   ".woff": "font/woff",
   ".woff2": "font/woff2",
+  ".ttf": "font/ttf",
+  ".otf": "font/otf",
+  ".avif": "image/avif",
   ".html": "text/html; charset=utf-8",
 };
+
+/** What a page may load from outside its own folder: what changes how it looks, nothing else. */
+const isAsset = (file: string) => /^(text\/css|image\/|font\/)/.test(MIME[path.extname(file).toLowerCase()] ?? "");
+
+const posix = (p: string) => p.split(path.sep).join("/");
+
+export interface PageOptions {
+  /**
+   * Local resources are only read inside this folder (symlinks resolved).
+   * Default: the git work tree that holds the page, else the whole disk. Outside
+   * the page's own folder only stylesheets, images and fonts are ever served.
+   */
+  resourceRoot?: string;
+}
 
 /**
  * Open `html` as if it were the file at `filePath`, run `fn` on the page,
@@ -101,18 +127,54 @@ const MIME: Record<string, string> = {
 export async function withPage<R>(
   filePath: string,
   html: string,
-  fn: (page: Page) => Promise<R>,
+  fn: (page: Page, unloaded: UnloadedStylesheet[]) => Promise<R>,
+  opts: PageOptions = {},
 ): Promise<R> {
   const browser = await getBrowser();
   const context = await browser.newContext({
     viewport: { width: 1280, height: 900 },
   });
-  const dir = path.dirname(path.resolve(filePath));
-  const pageUrl = `${ORIGIN}/${encodeURIComponent(path.basename(filePath))}`;
+  const abs = path.resolve(filePath);
+  const dir = path.dirname(abs);
+  const given = opts.resourceRoot === undefined ? null : path.resolve(opts.resourceRoot);
+  const root = given && isInside(given, abs) ? given : given ? dir : (gitRoot(abs) ?? path.parse(abs).root);
+  const pageUrl = `${ORIGIN}${FILES}${path.relative(root, abs).split(path.sep).map(encodeURIComponent).join("/")}`;
+  const unloaded = new Map<string, UnloadedStylesheet>();
+
+  /** The file a local URL points at, or null. */
+  const read = async (pathname: string): Promise<{ file: string; body: Buffer } | null> => {
+    const candidates: string[] = [];
+    if (pathname.startsWith(FILES)) {
+      candidates.push(path.resolve(root, pathname.slice(FILES.length)));
+    } else {
+      // Root-absolute: the site's root is not known, so the nearest folder
+      // that has the file, from the page's own up to the resource root.
+      for (let d = dir; ; d = path.dirname(d)) {
+        candidates.push(path.resolve(d, pathname.replace(/^\/+/, "")));
+        if (d === root || d === path.dirname(d)) break;
+      }
+    }
+    for (const file of candidates) {
+      if (!isInside(root, file) || (!isInside(dir, file) && !isAsset(file))) continue;
+      try {
+        if (given && !isInside(await realpath(root), await realpath(file))) continue;
+        return { file, body: await readFile(file) };
+      } catch {
+        // Not there: try the next folder.
+      }
+    }
+    return null;
+  };
 
   await context.route("**/*", async (route) => {
     const url = new URL(route.request().url());
-    if (url.origin !== ORIGIN) return route.abort();
+    const missing = (ref: string, reason: string) => {
+      if (route.request().resourceType() === "stylesheet") unloaded.set(ref, { ref, reason });
+    };
+    if (url.origin !== ORIGIN) {
+      missing(url.origin + url.pathname, "remote: files are audited offline");
+      return route.abort();
+    }
     if (url.href.split("#")[0] === pageUrl) {
       return route.fulfill({
         status: 200,
@@ -123,23 +185,28 @@ export async function withPage<R>(
         body: html,
       });
     }
-    const rel = decodeURIComponent(url.pathname).replace(/^\/+/, "");
-    const abs = path.resolve(dir, rel);
-    if (!abs.startsWith(dir)) return route.fulfill({ status: 404, body: "" });
+    let pathname = url.pathname;
     try {
-      const body = await readFile(abs);
-      const type = MIME[path.extname(abs).toLowerCase()] ?? "application/octet-stream";
-      return route.fulfill({ status: 200, headers: { "content-type": type }, body });
+      pathname = decodeURIComponent(pathname);
     } catch {
+      // A malformed escape: look for it as written.
+    }
+    const ref = pathname.startsWith(FILES) ? posix(path.relative(dir, path.resolve(root, pathname.slice(FILES.length)))) : pathname;
+    const found = await read(pathname);
+    if (!found) {
+      missing(ref, given ? "not found inside the allowed folder" : "file not found");
       return route.fulfill({ status: 404, body: "" });
     }
+    const type = MIME[path.extname(found.file).toLowerCase()] ?? "application/octet-stream";
+    if (type !== "text/css") missing(ref, "not a .css file");
+    return route.fulfill({ status: 200, headers: { "content-type": type }, body: found.body });
   });
 
   try {
     const page = await context.newPage();
     await page.goto(pageUrl, { waitUntil: "load", timeout: 30_000 });
     await page.evaluate("globalThis.__name = globalThis.__name || ((f) => f)");
-    return await fn(page);
+    return await fn(page, [...unloaded.values()]);
   } finally {
     await context.close();
   }

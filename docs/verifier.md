@@ -23,7 +23,7 @@ For each patch that passes shape validation:
    enforced only with `--max-layout-shift`.
 
 Statuses: `verified`, `rejected_persists`, `rejected_regression`, `rejected_suspicious`, `rejected_invalid`,
-`rejected_apply_failed`, and `skipped` (nothing attempted). `--regression-impact` sets the minimum impact for a new
+`rejected_apply_failed`, `unverified` (`fix` without `--verify`), and `skipped` (nothing attempted). `--regression-impact` sets the minimum impact for a new
 violation to reject a patch (default: any).
 
 Suspicious patches get their own section in the report. They are included in `verifa11y.patch` so a reviewer sees them

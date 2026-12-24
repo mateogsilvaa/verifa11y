@@ -1,6 +1,6 @@
 // End to end over stdio with the SDK client, as a host runs the server.
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
 import type { Client } from "@modelcontextprotocol/client";
@@ -78,5 +78,30 @@ describe("verifa11y MCP server, end to end", () => {
     const r = await call(client, "fix", { path: "shop.html", mode: "auto" });
     assert.equal(r.isError, true);
     assert.match(r.text, /mode=auto needs a tier-1 generator/);
+  });
+
+  it("loads styles from other folders of the root, never from outside it, and warns when one is missing", async () => {
+    const page = (href: string) =>
+      `<!doctype html><html lang="en"><head><title>T</title><link rel="stylesheet" href="${href}"></head><body><main><h1>T</h1><p>text</p></main></body></html>`;
+    await mkdir(path.join(root, "css"), { recursive: true });
+    await mkdir(path.join(root, "pages"), { recursive: true });
+    await writeFile(path.join(root, "css/s.css"), "p { color: #999; background: #fff; }");
+    await writeFile(path.join(root, "pages/in.html"), page("../css/s.css"));
+    await writeFile(path.join(root, "pages/out.html"), page("../../s.css"));
+    const inside = await call(client, "audit", { path: "pages/in.html" });
+    assert.deepEqual(inside.data.findings.map((f: any) => f.ruleId), ["color-contrast"]);
+    assert.deepEqual(inside.data.warnings, []);
+    const outside = await call(client, "audit", { path: "pages/out.html" });
+    assert.match(outside.data.warnings[0], /1 stylesheet\(s\) not loaded/);
+    assert.match(outside.text.split("\n")[2]!, /Warning: 1 stylesheet/);
+  });
+
+  it("audits a file that is not UTF-8 with a warning, and refuses to patch it", async () => {
+    await writeFile(path.join(root, "old.html"), Buffer.from('<!doctype html><html lang="es"><head><title>Año</title></head><body><h1>Año</h1></body></html>', "latin1"));
+    const audit = await call(client, "audit", { path: "old.html" });
+    assert.match(audit.data.warnings[0], /not UTF-8/);
+    const fix = await call(client, "fix", { path: "old.html" });
+    assert.equal(fix.isError, true);
+    assert.match(fix.text, /is not UTF-8/);
   });
 });

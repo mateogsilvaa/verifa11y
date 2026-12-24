@@ -6,7 +6,9 @@ what a page can do in layers. Only the first two are always on.
 ## 1. In the browser (always on)
 
 - **File mode**: page scripts are blocked with `Content-Security-Policy: script-src 'none'`; pages are served from a
-  fake origin; every request outside the page's own directory is aborted. File mode never touches the network.
+  fake origin; every request to another origin is aborted. Local files are served from the page's own
+  directory; from the rest of the git repository (or of the disk, outside a repository) only stylesheets, images and
+  fonts. File mode never touches the network.
 - **Site mode**: scripts run (that is the point of rendering a real site), but every request to an origin other than
   the target, or an origin you allow with `--allow-origin`, is aborted and counted in the report. Service workers and
   downloads are blocked. Each page gets a fresh browser context: no cookies, storage or cache shared between pages

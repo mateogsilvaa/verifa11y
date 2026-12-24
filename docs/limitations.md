@@ -10,6 +10,10 @@ none of these checks found anything worse*. Review the patch before merging it.
 **Patching is static HTML only.** Site mode audits rendered pages, but a finding in generated markup must be fixed in
 the template or component, and verifa11y cannot find it there yet (roadmap phase 2).
 
+**Remote stylesheets are not loaded.** File mode is offline, so a page styled from a CDN is judged without those
+styles, and contrast results can be wrong or missing. verifa11y warns when that happens; use `verifa11y site` on the
+running page instead. Missing local stylesheets and template syntax get the same kind of warning.
+
 **Contrast is fixed as a loose value.** Tier 1 changes a colour where the text is styled; resolving the background up
 the tree and proposing a design-token change instead is roadmap phase 3 work that is not done.
 

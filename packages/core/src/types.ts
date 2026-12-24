@@ -77,6 +77,8 @@ export type VerificationStatus =
   | "rejected_suspicious"
   | "rejected_invalid"
   | "rejected_apply_failed"
+  /** The patch is well-formed, but verification was off (`fix` without --verify): nothing is known about the fix. */
+  | "unverified"
   /** No patch was attempted: the tier-0 codemod declined and no tier-1 generator is configured. */
   | "skipped";
 

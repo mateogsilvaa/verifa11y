@@ -12,11 +12,12 @@
 // combined into one patched page (applied back to front, skipping overlaps),
 // and that page is audited once more so the report can say what is left.
 
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { diffLines } from "diff";
 import path from "node:path";
 import { auditSource, type AuditResult } from "./audit.js";
 import { collectIds, elementStartingAt, startTagOf } from "./html.js";
+import { readPatchableHtml, templateWarning } from "./input.js";
 import type { Generator } from "./llm.js";
 import { gitPatch, toPatchPath } from "./patchfile.js";
 import type { Rule, RuleRegistry } from "./rule.js";
@@ -34,7 +35,7 @@ export interface PatchOutcome {
   generation: GenerationResult;
   /** Final status. Generation failures are rejected_invalid; nothing attempted is skipped. */
   verification: Verification;
-  /** False when verification is off: status then reflects shape validation only. */
+  /** False when verification is off: a well-formed patch is then "unverified". */
   verified: boolean;
   /** Goes into the output patch: verified, or suspicious when not strict. */
   included: boolean;
@@ -57,6 +58,8 @@ export interface PageOutcome {
   allAfter: number | null;
   combined: string | null;
   combinedSkipped: string[];
+  /** Why the results may be wrong: stylesheets not loaded, template syntax. */
+  warnings: string[];
 }
 
 /** Minimal concurrency limiter. */
@@ -98,6 +101,8 @@ export interface ProcessOptions {
   checks?: DeepCheckOptions;
   /** New violations below this impact do not reject a patch. */
   regressionImpact?: Impact;
+  /** Folder that local resources must be in; see PageOptions. */
+  resourceRoot?: string;
   genLimit: ReturnType<typeof limiter>;
   auditLimit: ReturnType<typeof limiter>;
   log?: (msg: string) => void;
@@ -158,16 +163,17 @@ export async function processPage(
   baseline?: AuditResult,
 ): Promise<PageOutcome> {
   const started = Date.now();
-  const src = await readFile(file, "utf8");
+  const src = await readPatchableHtml(file);
+  const { resourceRoot } = opts;
   const selected = opts.limit !== undefined ? findings.slice(0, opts.limit) : findings;
   const log = opts.log ?? (() => {});
   const ruleIds = Array.from(new Set([...opts.registry.axeIds(2), ...selected.map((f) => f.ruleId)]));
 
   const probe = opts.checks ? probeOptions(opts.checks) : undefined;
-  let base = opts.verify ? (baseline ?? (await opts.auditLimit(() => auditSource(file, src, { rules: ruleIds, probe })))) : null;
+  let base = opts.verify ? (baseline ?? (await opts.auditLimit(() => auditSource(file, src, { rules: ruleIds, probe, resourceRoot })))) : null;
   if (base && probe && !base.probe) {
     const b = base;
-    base = await opts.auditLimit(() => auditSource(file, src, { rules: b.rules, probe }));
+    base = await opts.auditLimit(() => auditSource(file, src, { rules: b.rules, probe, resourceRoot }));
   }
 
   const generate = async (f: Finding, rule: Rule | undefined): Promise<GenerationResult | string> => {
@@ -211,12 +217,12 @@ export async function processPage(
     let verification: Verification;
     if (!opts.verify || !shape.ok) {
       verification = {
-        ...blank(f, shape.ok ? "verified" : shape.status, shape.ok ? "shape-valid; not verified (--verify off)" : shape.reason),
+        ...blank(f, shape.ok ? "unverified" : shape.status, shape.ok ? "well-formed, but not checked: run fix with --verify" : shape.reason),
         diff: shape.ok ? shape.applied.diff : undefined,
       };
     } else {
       const out = await opts.auditLimit(() =>
-        verifyPatch({ file, src, finding: f, patch: g.patch, baseline: base!, rule, checks: opts.checks, regressionImpact: opts.regressionImpact }),
+        verifyPatch({ file, src, finding: f, patch: g.patch, baseline: base!, rule, checks: opts.checks, regressionImpact: opts.regressionImpact, resourceRoot }),
       );
       verification = out.verification;
     }
@@ -242,7 +248,7 @@ export async function processPage(
     const c = combine(src, outcomes.filter((o) => o.included));
     combined = c.text;
     combinedSkipped = c.skipped;
-    const after = await opts.auditLimit(() => auditSource(file, c.text, { rules: ruleIds }));
+    const after = await opts.auditLimit(() => auditSource(file, c.text, { rules: ruleIds, resourceRoot }));
     remaining = after.findings;
     allAfter = after.all.length;
   }
@@ -259,6 +265,7 @@ export async function processPage(
     allAfter,
     combined,
     combinedSkipped,
+    warnings: base?.warnings ?? [templateWarning(src)].filter((w) => w !== null),
   };
 }
 
@@ -356,6 +363,7 @@ export async function writePageArtifacts(dir: string, page: PageOutcome): Promis
     wcagViolationsBefore: page.allBefore,
     wcagViolationsAfter: page.allAfter,
     combinedSkipped: page.combinedSkipped,
+    warnings: page.warnings,
     usage: page.usage,
     ms: page.ms,
     results: page.outcomes.map((o) => ({

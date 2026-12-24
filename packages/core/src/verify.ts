@@ -34,6 +34,8 @@ export interface VerifyInput {
   checks?: DeepCheckOptions;
   /** New violations below this impact are reported but do not reject the patch. Default: every impact counts. */
   regressionImpact?: Impact;
+  /** Folder that local resources must be in; see PageOptions. */
+  resourceRoot?: string;
 }
 
 const IMPACT_ORDER: Impact[] = ["minor", "moderate", "serious", "critical"];
@@ -56,7 +58,7 @@ function deepLayer(reason: string): SuspicionLayer {
 }
 
 export async function verifyPatch(input: VerifyInput): Promise<VerifyOutput> {
-  const { file, src, finding } = input;
+  const { file, src, finding, resourceRoot } = input;
   const base: Omit<Verification, "status" | "reason"> = {
     findingId: finding.id,
     ruleGone: false,
@@ -69,14 +71,14 @@ export async function verifyPatch(input: VerifyInput): Promise<VerifyOutput> {
   const applied = v.applied;
 
   const probe = input.checks ? probeOptions(input.checks) : undefined;
-  let baseline = input.baseline ?? (await auditSource(file, src, { rules: [finding.ruleId], probe }));
-  if (probe && !baseline.probe) baseline = await auditSource(file, src, { rules: baseline.rules, probe });
+  let baseline = input.baseline ?? (await auditSource(file, src, { rules: [finding.ruleId], probe, resourceRoot }));
+  if (probe && !baseline.probe) baseline = await auditSource(file, src, { rules: baseline.rules, probe, resourceRoot });
   // Re-audit with the same rules as the baseline (plus the target's rule, in
   // case it is not a WCAG-tagged rule such as heading-order).
   const rules = Array.from(new Set([...baseline.rules, finding.ruleId]));
   let after: AuditResult;
   try {
-    after = await auditSource(file, applied.patched, { rules, probe });
+    after = await auditSource(file, applied.patched, { rules, probe, resourceRoot });
   } catch (err) {
     return {
       verification: {

@@ -23,3 +23,4 @@ A decision is changed by a new ADR that supersedes the old one, never by editing
 | [0016](0016-github-action.md) | A GitHub Action that suggests only verified fixes, on the lines they change | Accepted |
 | [0017](0017-held-out-eval-corpus.md) | A held-out eval corpus, reported apart from dev | Accepted |
 | [0018](0018-rename-to-verifa11y.md) | Rename the project to verifa11y | Accepted |
+| [0019](0019-say-when-the-input-cannot-be-judged.md) | Refuse or report input that cannot be judged | Accepted |
