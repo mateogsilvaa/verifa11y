@@ -2,20 +2,24 @@
   "file": "corpus\\handwritten\\06-pricing-contrast.html",
   "findings": 7,
   "statuses": {
-    "skipped": 7
+    "skipped": 6,
+    "verified": 1
   },
-  "included": [],
-  "remainingSubsetViolations": 7,
+  "included": [
+    "f_0005"
+  ],
+  "remainingSubsetViolations": 6,
   "wcagViolationsBefore": 7,
-  "wcagViolationsAfter": 7,
+  "wcagViolationsAfter": 6,
   "combinedSkipped": [],
+  "warnings": [],
   "usage": {
     "inputTokens": 0,
     "outputTokens": 0,
     "cacheReadTokens": 0,
     "cacheWriteTokens": 0
   },
-  "ms": 508,
+  "ms": 1038,
   "results": [
     {
       "findingId": "f_0001",
@@ -24,7 +28,8 @@
       "tier": null,
       "status": "skipped",
       "included": false,
-      "reason": "needs judgment (tier-1 rule without codemod); no model configured",
+      "reason": "codemod declined; no model configured",
+      "leftOut": null,
       "confidence": null,
       "attempts": 0,
       "usage": {
@@ -41,7 +46,8 @@
       "tier": null,
       "status": "skipped",
       "included": false,
-      "reason": "needs judgment (tier-1 rule without codemod); no model configured",
+      "reason": "codemod declined; no model configured",
+      "leftOut": null,
       "confidence": null,
       "attempts": 0,
       "usage": {
@@ -58,7 +64,8 @@
       "tier": null,
       "status": "skipped",
       "included": false,
-      "reason": "needs judgment (tier-1 rule without codemod); no model configured",
+      "reason": "codemod declined; no model configured",
+      "leftOut": null,
       "confidence": null,
       "attempts": 0,
       "usage": {
@@ -75,7 +82,8 @@
       "tier": null,
       "status": "skipped",
       "included": false,
-      "reason": "needs judgment (tier-1 rule without codemod); no model configured",
+      "reason": "codemod declined; no model configured",
+      "leftOut": null,
       "confidence": null,
       "attempts": 0,
       "usage": {
@@ -89,12 +97,13 @@
       "findingId": "f_0005",
       "ruleId": "color-contrast",
       "line": 34,
-      "tier": null,
-      "status": "skipped",
-      "included": false,
-      "reason": "needs judgment (tier-1 rule without codemod); no model configured",
-      "confidence": null,
-      "attempts": 0,
+      "tier": 0,
+      "status": "verified",
+      "included": true,
+      "reason": null,
+      "leftOut": null,
+      "confidence": "high",
+      "attempts": 1,
       "usage": {
         "inputTokens": 0,
         "outputTokens": 0,
@@ -109,7 +118,8 @@
       "tier": null,
       "status": "skipped",
       "included": false,
-      "reason": "needs judgment (tier-1 rule without codemod); no model configured",
+      "reason": "codemod declined; no model configured",
+      "leftOut": null,
       "confidence": null,
       "attempts": 0,
       "usage": {
@@ -126,7 +136,8 @@
       "tier": null,
       "status": "skipped",
       "included": false,
-      "reason": "needs judgment (tier-1 rule without codemod); no model configured",
+      "reason": "codemod declined; no model configured",
+      "leftOut": null,
       "confidence": null,
       "attempts": 0,
       "usage": {

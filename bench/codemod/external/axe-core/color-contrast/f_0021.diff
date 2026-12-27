@@ -1,0 +1,12 @@
+===================================================================
+--- a/color-contrast.html
++++ b/color-contrast.html
+@@ -591,7 +591,7 @@
+   id="fail15"
+   type="text"
+   value="hello"
+-  style="background: #fff; color: #eee"
++  style="background: #fff; color: #767676"
+ />
+ </div>
+ </body>

@@ -1,0 +1,29 @@
+diff --git a/corpus/handwritten/09-event-signup.html b/corpus/handwritten/09-event-signup.html
+--- a/corpus/handwritten/09-event-signup.html
++++ b/corpus/handwritten/09-event-signup.html
+@@ -15,7 +15,7 @@
+   <main>
+     <h1>Open Data Day Valencia</h1>
+     <p>Saturday 7 March, Las Naves. Free entry, registration required.</p>
+-    <h3>Your details</h3>
++    <h2>Your details</h2>
+     <form action="/register" method="post">
+       <table>
+         <tr>
+@@ -23,12 +23,12 @@
+           <td><input type="text" name="first" size="12"> <input type="text" name="last" size="16"></td>
+         </tr>
+         <tr>
+-          <td>Email <span class="required">*</span></td>
+-          <td><input type="email" name="email"></td>
++          <td id="email-label">Email <span class="required">*</span></td>
++          <td><input type="email" name="email" aria-labelledby="email-label"></td>
+         </tr>
+         <tr>
+-          <td>Organisation</td>
+-          <td><input type="text" name="org"></td>
++          <td id="org-label">Organisation</td>
++          <td><input type="text" name="org" aria-labelledby="org-label"></td>
+         </tr>
+         <tr>
+           <td>Workshop</td>

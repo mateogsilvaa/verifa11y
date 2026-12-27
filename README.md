@@ -22,6 +22,7 @@
 
 <p align="center">
   <a href="https://mateogsilvaa.github.io/verifa11y/">Website</a> ·
+  <a href="#new-in-050">New in 0.5.0</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#use-it-where-you-work">MCP and GitHub Action</a> ·
@@ -32,6 +33,22 @@
 <p align="center">
   <img alt="Terminal recording: verifa11y audits a page and finds 9 violations, fixes 4 with codemods the verifier accepts, shows the patch, then rejects a hand-written patch whose alt text only restates the image file name." src="docs/demo.svg" width="860">
 </p>
+
+## New in 0.5.0
+
+- **Fix text contrast without a model.** When Chromium and axe agree on a solid background, the codemod adjusts
+  an inline text color or a CSS variable used only once in the HTML. Shared colors and complex backgrounds still
+  need review.
+- **Catch CSS-only changes in [incremental audits](docs/site-mode.md).** Run
+  `npx verifa11y site https://staging.example.com/ --db audit.sqlite --incremental` to compare rendered HTML
+  and loaded resources in each viewport before reusing findings. Scripted pages and incomplete loads get a fresh
+  audit. SQLite requires Node.js 22.13 or later.
+- **[Patch a React form label](docs/cli.md#patch-a-react-component).** Run
+  `npx verifa11y fix-react Shipping.tsx --id shipping-note` on a trusted component that renders on the server
+  without props. The CLI finds one native control by its literal JSX ID, renders both versions and exports
+  a source patch only if the change passes verification.
+
+[Release notes](https://github.com/mateogsilvaa/verifa11y/releases/tag/v0.5.0) · [Benchmark results](#results)
 
 ## The problem
 
@@ -57,12 +74,13 @@ you can `git apply`, and a report that says what it fixed, what it rejected and 
 
 axe is satisfied by that patch (`ruleGone: true`, nothing new). verifa11y rejects it anyway and says why.
 
-> **Scope.** verifa11y patches **static HTML files**. It can also crawl a live site and report on it, but a live page
-> has no source file to patch. It does **not** guarantee WCAG conformance: "verified" means the checks found the
-> violation gone and nothing else worse. A person still reviews every patch.
+> **Scope.** verifa11y patches static HTML and can repair a label in an isolated React component. Live site audits
+> produce reports only. A verified patch cleared the violation and passed the regression checks. A person still
+> needs to review it. Automated checks cannot guarantee WCAG conformance.
 >
-> **No telemetry, no account, no server.** The only network traffic is the page you audit and, if you configure
-> one, the model or agent that writes the harder fixes.
+> **No telemetry or account required.** HTML file audits run offline. Site audits load the requested pages and
+> their resources. A model or agent receives input only if you configure one. React components execute locally,
+> so run `fix-react` only on code you trust.
 
 ## Quick start
 
@@ -75,9 +93,9 @@ npx verifa11y fix findings.json --verify --strict --out patches
 git apply patches/verifa11y.patch                       # after you have read the diff
 ```
 
-No model is needed. Codemods fix what can be proven from the markup and the rest is reported as skipped, with the
-reason. To let a model or an AI agent attempt alt text, contrast and widget state, add `--generator-cmd` (see
-[Use it where you work](#use-it-where-you-work)).
+No model is needed. Codemods use the markup and browser measurements to propose fixes. Each skipped finding
+comes with a reason. To let a model or an AI agent attempt alt text, complex contrast cases and widget state,
+add `--generator-cmd` (see [Use it where you work](#use-it-where-you-work)).
 
 ## What you get
 
@@ -126,10 +144,11 @@ and posts verified fixes as suggestions on the exact lines:
 - uses: actions/checkout@v4
   with:
     ref: ${{ github.event.pull_request.head.sha }}
+    persist-credentials: false
 - uses: actions/setup-node@v4
   with:
     node-version: 22
-- uses: mateogsilvaa/verifa11y@v0.4.1
+- uses: mateogsilvaa/verifa11y@v0.5.0
 ```
 
 **Any AI agent, through MCP.** `verifa11y-mcp` gives Claude Code, Claude Desktop, Cursor, Windsurf, VS Code, Zed, Cline,
@@ -148,28 +167,32 @@ npx verifa11y fix findings.json --verify --strict --generator-cmd "ollama run qw
 npx verifa11y fix findings.json --verify --strict --generator-cmd "claude -p"
 ```
 
-A weak model produces more rejected patches, never wrong ones in the output.
+The verifier checks model output too. Review the surviving patches for meaning and intent.
 
 ## Results
 
-95 broken pages, 1,400 violations, every patch through the full verifier. 73 of the pages are a held-out set that
-nobody tuned anything on. Precision is measured against the verifier, not against a person, with 95% Wilson intervals.
+On 73 held-out pages, the 0.5.0 codemods proposed **18 fixes for 738 findings**. All 18 passed verification.
+Across all 95 HTML pages, the [offline benchmark](bench/codemod/report.md) recorded **157 of 157** proposals
+verified individually, 1,243 skipped findings and zero detected regressions. The final check kept 156 fixes
+in the combined patches. It [left out one heading change](bench/codemod/handwritten/09-event-signup/summary.json)
+that failed alongside other edits.
 
-| Who writes the patches | Set | Verified | Precision vs the verifier |
-|---|---|---:|---|
-| verifa11y codemods (offline, no model) | held out | 18 of 18 | 100% [82.4–100] |
-| | dev | 136 of 136 | 100% [97.3–100] |
-| Naive quick fixes (a strawman, on purpose) | held out | 619 of 736 | 84.1% [81.3–86.6] |
-| | dev | 403 of 653 | 61.7% [57.9–65.4] |
-| A real model | | not measured yet | |
+| Set | Findings | Verified / proposed | Precision (95% Wilson interval) | Fix rate |
+|---|---:|---:|---:|---:|
+| Held out (73 pages) | 738 | 18 / 18 | 100% [82.4–100] | 2.4% |
+| Development (22 pages) | 662 | 139 / 139 | 100% [97.3–100] | 21.0% |
+| All pages | 1,400 | 157 / 157 | 100% [97.6–100] | 11.2% |
 
-The naive fixer exists to measure the verifier. On the dev pages it wrote 653 patches. The verifier rejected 250 of
-them, and re-running axe alone would have let 223 of those through. Across both sets, 238 patches pass axe and fail
-the rest.
+**Precision** measures how many proposals passed the verifier. **Fix rate** divides verified proposals by all
+findings, including skips. The three extra fixes since the [previous run](https://github.com/mateogsilvaa/verifa11y/blob/v0.4.5/bench/codemod/report.md)
+all improved contrast on development pages. The codemod skipped all 677 held-out contrast findings.
+Missing stylesheets on 57 pages limit what this offline run can tell us about contrast.
 
-Read "verified" as an upper bound on quality: the verifier proves a patch made nothing worse, not that it is what the
-author meant. The held-out codemod sample is 18 patches, so the interval is wide. Every number, every rule and every
-caveat is in the [benchmark report](docs/benchmark.md).
+The [earlier naive baseline](bench/baselines/naive/report.md) found 238 patches that passed axe alone but failed
+the full verifier. Human review still matters. The corpus tests HTML fixes only. It does not measure React
+repairs, site cache performance or a real model.
+
+[Explore results by rule](https://mateogsilvaa.github.io/verifa11y/#results) · [Methodology and reproduction steps](docs/benchmark.md)
 
 ## How it compares
 

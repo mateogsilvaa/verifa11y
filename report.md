@@ -8,11 +8,12 @@ export ANTHROPIC_API_KEY=...
 npm run bench
 ```
 
-That runs tier 0 (codemods) and tier 1 (`claude-opus-5-5`) over the 22 pages in [`corpus/`](corpus), overwrites this
+That runs tier 0 (codemods) and tier 1 (`claude-opus-5-5`) over the 95 pages in [`corpus/`](corpus), overwrites this
 file with the results broken down by tier, writes every patch, diff and verdict to `bench/auto/`, and compares the run
 with the offline benchmark.
 
-Meanwhile, the offline tier-0 run is measured: [bench/codemod/report.md](bench/codemod/report.md) (22 pages, 662
-violations, 136 tier-0 patches proposed, 136 verified: 100% precision, 20.5% fix rate), with an analysis.
+The [0.5.0 offline run](bench/codemod/report.md) verified 18 of 18 proposals on 73 held-out pages (2.4% fix rate)
+and 139 of 139 on 22 development pages (21.0% fix rate). Across all 1,400 findings, the codemods proposed 157
+fixes and skipped 1,243. See the [methodology](docs/benchmark.md) for the limits of these figures.
 
 verifa11y does not guarantee WCAG conformance.

@@ -1,0 +1,7 @@
+{
+  "findingId": "f_0018",
+  "rationale": "Adjusted the text color against the measured solid background to reach 4.5:1.",
+  "before": "; color: #000",
+  "after": "; color: #7c7c7c",
+  "confidence": "high"
+}

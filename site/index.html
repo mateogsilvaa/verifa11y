@@ -4,8 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>verifa11y: accessibility fixes that prove themselves</title>
-  <meta name="description" content="verifa11y finds WCAG violations in your HTML, writes the smallest patch for each, and re-checks the page in a real browser. Fixes that only silence the checker are thrown out, with the reason. Open source, runs on your machine.">
-  <meta name="theme-color" content="#08090a">
+  <meta name="description" content="Find accessibility issues in HTML and live sites. Review browser-verified patches for HTML, text contrast and React form labels. Open source and runs locally.">
+  <meta name="theme-color" content="#fafbf9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#101514" media="(prefers-color-scheme: dark)">
+  <script>
+    try {
+      const theme = localStorage.getItem("verifa11y.theme");
+      document.documentElement.dataset.theme = theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    } catch { /* The system theme works without storage. */ }
+  </script>
   <meta property="og:title" content="verifa11y: accessibility fixes that prove themselves">
   <meta property="og:description" content="Finds WCAG violations, writes the smallest patch, and re-checks the page in a real browser. Open source, no tracking.">
   <meta property="og:type" content="website">
@@ -15,10 +22,6 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<div class="ambient" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
-<div class="dotlight" aria-hidden="true"></div>
-<div class="grain" aria-hidden="true"></div>
-
 <svg width="0" height="0" class="defs" aria-hidden="true" focusable="false">
   <!-- brand-icons -->
   <!-- Not in simple-icons, taken from github.com/openclaw/openclaw (MIT): OpenClaw's own menu-bar silhouette
@@ -30,459 +33,535 @@
   <symbol id="i-no" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" fill="currentColor"/><path d="M6.6 6.6l6.8 6.8M13.4 6.6l-6.8 6.8" fill="none" stroke="#08090a" stroke-width="2.4" stroke-linecap="round"/></symbol>
   <symbol id="i-warn" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" fill="currentColor"/><path d="M10 5.2v6" stroke="#08090a" stroke-width="2.4" stroke-linecap="round"/><circle cx="10" cy="14.6" r="1.4" fill="#08090a"/></symbol>
   <symbol id="ic-term" viewBox="0 0 20 20"><rect x="2" y="3.5" width="16" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 8l2.5 2-2.5 2M10 12.5h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <symbol id="ic-agent" viewBox="0 0 20 20"><path d="M10 2.5c.6 3.6 1.9 4.9 5.5 5.5-3.6.6-4.9 1.9-5.5 5.5-.6-3.6-1.9-4.9-5.5-5.5 3.6-.6 4.9-1.9 5.5-5.5z" fill="currentColor"/><path d="M15.5 13.5c.25 1.4.75 1.9 2 2.1-1.25.25-1.75.75-2 2.1-.25-1.35-.75-1.85-2-2.1 1.25-.2 1.75-.7 2-2.1z" fill="currentColor"/></symbol>
   <symbol id="ic-plug" viewBox="0 0 20 20"><path d="M7 2.5v4M13 2.5v4M5 6.5h10v3a5 5 0 0 1-10 0v-3zM10 14.5v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <symbol id="ic-branch" viewBox="0 0 20 20"><circle cx="6" cy="4.5" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="6" cy="15.5" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="14" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6 6.5v7M14 9c0 3-8 2.5-8 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+  <symbol id="external" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+  <symbol id="next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="prev" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><path d="M10 8h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2ZM15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></symbol>
+  <symbol id="redo" viewBox="0 0 24 24"><path d="M3.3 10a9 9 0 1 1 2 8M3 4v6h6"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="2.8"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l13-8Z"/></symbol>
+  <symbol id="code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></symbol>
+  <symbol id="file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 16h8M8 12h5"/></symbol>
+  <symbol id="tag" viewBox="0 0 24 24"><path d="M3 4v7l9 9a2 2 0 0 0 3 0l5-5a2 2 0 0 0 0-3l-9-9H4a1 1 0 0 0-1 1ZM8 7a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z"/></symbol>
+  <symbol id="cache" viewBox="0 0 24 24"><path d="M4 10a8 8 0 0 1 13.5-3.6L20 9M20 4v5h-5m5 5a8 8 0 0 1-13.5 3.6L4 15m5 0H4v5"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6"/></symbol>
+  <symbol id="sort" viewBox="0 0 24 24"><path d="M12 20V4m-6 6 6-6 6 6"/></symbol>
+  <symbol id="terminal" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9 0h7"/></symbol>
+  <symbol id="contrast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></symbol>
+  <symbol id="react" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.5" fill="currentColor"/><ellipse cx="12" cy="12" rx="11" ry="4"/><ellipse cx="12" cy="12" rx="11" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="11" ry="4" transform="rotate(120 12 12)"/></symbol>
 </svg>
 
 <header class="site-header">
-  <div class="bar">
-    <a class="brand" href="#top"><svg class="brand-mark" width="22" height="22" aria-hidden="true"><use href="#mark"/></svg><span translate="no">verifa<b>11</b>y</span></a>
-    <nav aria-label="Main">
-      <ul class="nav-links">
-        <li><a href="#how">How it works</a></li>
-        <li><a href="#why">Why</a></li>
-        <li><a href="#examples">Examples</a></li>
-        <li><a href="#results">Results</a></li>
-        <li><a href="#faq">FAQ</a></li>
-      </ul>
+  <div class="wrap bar">
+    <a class="brand" href="#top"><svg class="brand-mark" aria-hidden="true" focusable="false"><use href="#mark"/></svg><span translate="no">verifa<b>11</b>y</span></a>
+    <nav id="navigation" aria-label="Main">
+      <a href="#top" aria-current="location">Overview</a>
+      <a href="#whats-new">What’s new</a>
+      <a href="#how">How it works</a>
+      <a href="#examples">Examples</a>
+      <a href="#compare">Compare</a>
+      <a href="#results">Benchmark</a>
+      <a href="#faq">FAQ</a>
     </nav>
     <div class="header-actions">
-      <a class="gh" href="https://github.com/mateogsilvaa/verifa11y"><svg aria-hidden="true"><use href="#lg-github"/></svg><span>GitHub</span></a>
-      <a class="btn btn-green btn-sm" href="#install">Install</a>
+      <a class="icon-btn github" href="https://github.com/mateogsilvaa/verifa11y" aria-label="GitHub repository" title="GitHub"><svg class="logo" aria-hidden="true" focusable="false"><use href="#lg-github"/></svg></a>
+      <button class="icon-btn theme" type="button" aria-label="Switch theme" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <mask id="phase"><rect width="24" height="24" fill="white"/><circle class="shadow" cx="26" cy="-2" r="8" fill="black"/></mask>
+          <circle class="sun" cx="12" cy="12" r="5" mask="url(#phase)" fill="currentColor"/>
+          <path class="rays" d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42m-11.3 11.3-1.42 1.42" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <a class="btn primary compact" href="#install"><svg class="icon" aria-hidden="true" focusable="false"><use href="#terminal"/></svg> Install</a>
+      <button class="icon-btn menu" type="button" aria-controls="navigation" aria-expanded="false" aria-label="Open menu" hidden><span></span><span></span></button>
     </div>
   </div>
+  <div class="reading-progress"></div>
 </header>
-
 <main id="main">
-
-<section class="hero" id="top" aria-labelledby="hero-title">
-  <div class="wrap hero-grid">
-    <div class="hero-copy">
-      <svg class="hero-mark" viewBox="0 0 64 64" width="34" height="34" aria-hidden="true" focusable="false"><rect class="m-ring" x="7" y="7" width="50" height="50" rx="15" fill="none" stroke="currentColor" stroke-width="4" stroke-dasharray="7.6 6" stroke-linecap="round"/><path class="m-check" d="M21 32.5l8 8 15-17" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></svg>
-      <h1 id="hero-title">Accessibility fixes that <span class="hl">prove themselves</span>.</h1>
-      <p class="lede"><span translate="no">verifa11y</span> finds the WCAG violations in your HTML, writes the smallest fix for each one and re-checks the page in a real browser. It drops any fix that only silences the checker, and tells you why.</p>
-      <div class="actions">
-        <a class="btn btn-light try" href="#install" data-try>
-          <span>Try it in</span>
-          <span class="try-rot">
-            <span data-tab="t-claude"><svg aria-hidden="true"><use href="#lg-claudecode"/></svg>Claude Code</span>
-            <span data-tab="t-cursor"><svg aria-hidden="true"><use href="#lg-cursor"/></svg>Cursor</span>
-            <span data-tab="t-codex"><svg aria-hidden="true"><use href="#lg-codex"/></svg>Codex</span>
-            <span data-tab="t-windsurf"><svg aria-hidden="true"><use href="#lg-windsurf"/></svg>Windsurf</span>
-            <span data-tab="t-gemini"><svg aria-hidden="true"><use href="#lg-googlegemini"/></svg>Gemini CLI</span>
-            <span data-tab="t-openclaw"><svg aria-hidden="true"><use href="#lg-openclaw"/></svg>OpenClaw</span>
-            <span data-tab="t-zed"><svg aria-hidden="true"><use href="#lg-zedindustries"/></svg>Zed</span>
-            <span data-tab="t-opencode"><svg aria-hidden="true"><use href="#lg-opencode"/></svg>opencode</span>
-            <span data-tab="t-cli"><svg aria-hidden="true"><use href="#ic-term"/></svg>your terminal</span>
-            <span data-tab="t-gha"><svg aria-hidden="true"><use href="#lg-githubactions"/></svg>GitHub Actions</span>
-          </span>
-        </a>
-        <a class="btn btn-ghost" href="#how">How it works</a>
-      </div>
-      <p class="hero-meta">Open source (Apache-2.0). Runs on your machine. No account, no telemetry.</p>
+<section class="hero wrap" id="top" aria-labelledby="hero-title">
+  <div class="intro">
+    <a class="release-link" href="#whats-new"><svg class="icon" aria-hidden="true" focusable="false"><use href="#tag"/></svg> New in 0.5.0 <svg class="icon" aria-hidden="true" focusable="false"><use href="#next"/></svg></a>
+    <h1 id="hero-title">Accessibility fixes<br> you can verify.</h1>
+    <p>Find WCAG violations in HTML. verifa11y writes a patch and checks it in Chromium for regressions and hidden content.</p>
+    <div class="actions">
+      <a class="btn primary" href="#install">Get started <svg class="icon" aria-hidden="true" focusable="false"><use href="#arrow"/></svg></a>
+      <div class="code install-command" data-copy-block><pre><code>npm i -g verifa11y</code></pre></div>
     </div>
-
-    <figure class="tour" aria-labelledby="tour-cap">
-      <div class="tour-win" aria-hidden="true">
-        <div class="tour-chrome"><i></i><i></i><i></i><span>riverside-garden.local</span></div>
-        <div class="tour-page">
-          <div class="t-nav"><span class="t-el t-logo" data-tour="1"><span class="t-chip warn">needs a person</span></span><span class="t-el t-links" data-tour="2">Plots · Events · Volunteer<span class="t-chip ok">role fixed</span></span></div>
-          <div class="t-h1">Grow your own food<br>by the river</div>
-          <div class="t-el t-h2" data-tour="3">Rent a plot<span class="t-chip ok">h3 → h2</span></div>
-          <div class="t-row">
-            <div class="t-el t-img" data-tour="4"><span class="t-chip no">alt = file name</span></div>
-            <div class="t-lines"><i></i><i></i><i></i><i class="short"></i></div>
-          </div>
-          <div class="t-form"><div class="t-input">Email address</div><div class="t-el t-btn" data-tour="5">Join the waitlist<span class="t-chip ok">role fixed</span></div></div>
-          <span class="t-ring"></span>
-        </div>
+    <p class="meta">Open source <span>·</span> Runs locally <span>·</span> No model required</p>
+  </div>
+  <section class="preview" id="preview" aria-labelledby="preview-title" aria-roledescription="carousel">
+    <h2 class="sr-only" id="preview-title">Example patches and verification results</h2>
+    <div class="inspector">
+      <div class="demo-toolbar">
+        <span><svg class="icon" aria-hidden="true" focusable="false"><use href="#code"/></svg> Patch preview</span>
+        <button type="button" class="replay" hidden><svg class="icon" aria-hidden="true" focusable="false"><use href="#redo"/></svg> Replay</button>
       </div>
-      <figcaption id="tour-cap">The demo page, tabbed through like a keyboard user would: fixes verified, a quick fix rejected, a finding left for a person.</figcaption>
-    </figure>
-  </div>
-</section>
+      <div class="deck">
 
-<section class="everywhere" aria-labelledby="everywhere-title">
-  <div class="ew-head"><h2 id="everywhere-title" class="ew-title">Works wherever your agent does</h2></div>
+        <article class="example ok" id="p-contrast" aria-label="1 of 7, Text contrast" data-title="Text contrast">
+          <div class="file-line"><span><svg class="icon" aria-hidden="true" focusable="false"><use href="#file"/></svg> 06-pricing-contrast.html</span><code>color-contrast</code></div>
+          <pre class="diff"><code><span class="diff-line context"><span class="ln">33</span><span></span><span>&lt;p class="price"&gt;6 EUR&lt;/p&gt;</span></span>
+<span class="diff-line del"><span class="ln">34</span><span class="sign">-</span><span>&lt;p style="color: <i class="swatch" style="--swatch:#c4c4c4"></i><b>#c4c4c4</b>"&gt;</span></span>
+<span class="diff-line add"><span class="ln">34</span><span class="sign">+</span><span>&lt;p style="color: <i class="swatch" style="--swatch:#767676"></i><b>#767676</b>"&gt;</span></span>
+<span class="diff-line context"><span></span><span></span><span>  Billed yearly. Cancel any time.</span></span>
+<span class="diff-line context"><span></span><span></span><span>&lt;/p&gt;</span></span></code></pre>
+          <div class="verdict">
+            <svg class="verdict-icon" aria-hidden="true" focusable="false"><use href="#i-ok"/></svg>
+            <div><h3>Verified</h3><p>The billing text now meets the 4.5:1 contrast threshold on white.</p></div>
+          </div>
+          <details class="proof">
+            <summary><span class="segments"><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i></span><span class="passed">6 of 6 checks passed</span><svg class="icon" aria-hidden="true" focusable="false"><use href="#down"/></svg></summary>
+            <ol class="va-checks"><li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Violation gone <small>Text meets the 4.5:1 threshold on white</small></li>
+<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Nothing new on the page <small>every WCAG 2.x A/AA rule in axe-core</small></li>
+<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Nothing hidden or meaningless</li>
+<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Accessibility tree</li>
+<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Focus order <small>2 stops, same order</small></li>
+<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Pixels <small>0 pixels changed outside the paragraph</small></li></ol>
+            <p class="source">verifa11y 0.5.0 · corpus/handwritten/06-pricing-contrast.html</p>
+          </details>
+        </article>
+        <article class="example no" id="p-alt" aria-label="2 of 7, Image description" data-title="Image description" hidden>
+          <div class="file-line"><span><svg class="icon" aria-hidden="true" focusable="false"><use href="#file"/></svg> index.html</span><code>image-alt</code></div>
+          <pre class="diff"><code><span class="diff-line del"><span class="ln">30</span><span class="sign">-</span><span>&lt;img src="plot-map.png" width="260"&gt;</span></span>
+<span class="diff-line add"><span class="ln">30</span><span class="sign">+</span><span>&lt;img src="plot-map.png" width="260" alt="plot map"&gt;</span></span></code></pre>
+          <div class="verdict">
+            <svg class="verdict-icon" aria-hidden="true" focusable="false"><use href="#i-no"/></svg>
+            <div><h3>Rejected</h3><p>“Plot map” repeats the file name. Describe which plots are available.</p></div>
+          </div>
+          <details class="proof">
+            <summary><span class="segments"><i class="ok"></i><i class="ok"></i><i class="no"></i><i class="no"></i><i class="ok"></i><i class="ok"></i></span><span class="passed">4 of 6 checks passed</span><svg class="icon" aria-hidden="true" focusable="false"><use href="#down"/></svg></summary>
+            <ol class="va-checks"><li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Violation gone <small>axe-core</small></li>
+<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Nothing new on the page <small>every WCAG 2.x A/AA rule</small></li>
+<li class="no"><svg aria-hidden="true"><use href="#i-no"/></svg><span class="sr-only">Failed. </span>Nothing hidden or meaningless <small>alt restates the file name</small></li>
+<li class="no"><svg aria-hidden="true"><use href="#i-no"/></svg><span class="sr-only">Failed. </span>Accessibility tree <small>name restates the file name</small></li>
+<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Focus order <small>7 stops, same order</small></li>
+<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Pixels <small>0% changed outside the patch</small></li></ol>
+            <p class="source">a hand-written quick fix · demo/before/index.html</p>
+          </details>
+        </article>
+        <article class="example ok" id="p-role" aria-label="3 of 7, Navigation role" data-title="Navigation role" hidden>
+          <div class="file-line"><span><svg class="icon" aria-hidden="true" focusable="false"><use href="#file"/></svg> 04-dashboard-roles.html</span><code>aria-roles</code></div>
+          <pre class="diff"><code><span class="diff-line del"><span class="ln">15</span><span class="sign">-</span><span>&lt;div class="bar" role="navigaton"&gt;</span></span>
+<span class="diff-line add"><span class="ln">15</span><span class="sign">+</span><span>&lt;div class="bar" role="navigation"&gt;</span></span></code></pre>
+          <div class="verdict">
+            <svg class="verdict-icon" aria-hidden="true" focusable="false"><use href="#i-ok"/></svg>
+            <div><h3>Verified</h3><p>The corrected role exposes the menu as a navigation landmark.</p></div>
+          </div>
+          <details class="proof">
+            <summary><span class="segments"><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i></span><span class="passed">6 of 6 checks passed</span><svg class="icon" aria-hidden="true" focusable="false"><use href="#down"/></svg></summary>
+            <ol class="va-checks"><li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Violation gone <small>axe-core</small></li>
+<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Nothing new on the page <small>every WCAG 2.x A/AA rule</small></li>
+<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Nothing hidden or meaningless</li>
+<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Accessibility tree <small>now a navigation landmark</small></li>
+<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Focus order</li>
+<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Pixels</li></ol>
+            <p class="source">verifa11y codemod · corpus/handwritten/04-dashboard-roles.html</p>
+          </details>
+        </article>
+        <article class="example no" id="p-label" aria-label="4 of 7, Form label" data-title="Form label" hidden>
+          <div class="file-line"><span><svg class="icon" aria-hidden="true" focusable="false"><use href="#file"/></svg> 09-event-signup.html</span><code>label</code></div>
+          <pre class="diff"><code><span class="diff-line del"><span class="ln">23</span><span class="sign">-</span><span>&lt;input type="text" name="first" size="12"&gt;</span></span>
+<span class="diff-line add"><span class="ln">23</span><span class="sign">+</span><span>&lt;input type="text" name="first" size="12" aria-label="first"&gt;</span></span></code></pre>
+          <div class="verdict">
+            <svg class="verdict-icon" aria-hidden="true" focusable="false"><use href="#i-no"/></svg>
+            <div><h3>Rejected</h3><p>The proposed label repeats the field name and omits the visible label.</p></div>
+          </div>
+          <details class="proof">
+            <summary><span class="segments"><i class="ok"></i><i class="ok"></i><i class="no"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i></span><span class="passed">5 of 6 checks passed</span><svg class="icon" aria-hidden="true" focusable="false"><use href="#down"/></svg></summary>
+            <ol class="va-checks"><li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Violation gone <small>axe-core</small></li>
+<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Nothing new on the page <small>every WCAG 2.x A/AA rule</small></li>
+<li class="no"><svg aria-hidden="true"><use href="#i-no"/></svg><span class="sr-only">Failed. </span>Nothing hidden or meaningless <small>label restates the field's name</small></li>
+<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Accessibility tree</li>
+<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Focus order</li>
+<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Pixels</li></ol>
+            <p class="source">a naive quick fix · corpus/handwritten/09-event-signup.html</p>
+          </details>
+        </article>
+        <article class="example no" id="p-ref" aria-label="5 of 7, Missing reference" data-title="Missing reference" hidden>
+          <div class="file-line"><span><svg class="icon" aria-hidden="true" focusable="false"><use href="#file"/></svg> 04-dashboard-roles.html</span><code>aria-required-attr</code></div>
+          <pre class="diff"><code><span class="diff-line del"><span class="ln">33</span><span class="sign">-</span><span>&lt;div role="combobox" tabindex="0" aria-label="Region"&gt;</span></span>
+<span class="diff-line add"><span class="ln">33</span><span class="sign">+</span><span>&lt;div role="combobox" tabindex="0" aria-label="Region" aria-expanded="false" aria-controls="false"&gt;</span></span></code></pre>
+          <div class="verdict">
+            <svg class="verdict-icon" aria-hidden="true" focusable="false"><use href="#i-no"/></svg>
+            <div><h3>Rejected</h3><p>The new aria-controls value points to an element that does not exist.</p></div>
+          </div>
+          <details class="proof">
+            <summary><span class="segments"><i class="ok"></i><i class="ok"></i><i class="no"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i></span><span class="passed">5 of 6 checks passed</span><svg class="icon" aria-hidden="true" focusable="false"><use href="#down"/></svg></summary>
+            <ol class="va-checks"><li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Violation gone <small>axe-core</small></li>
+<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Nothing new on the page <small>every WCAG 2.x A/AA rule</small></li>
+<li class="no"><svg aria-hidden="true"><use href="#i-no"/></svg><span class="sr-only">Failed. </span>Nothing hidden or meaningless <small>aria-controls points at no element</small></li>
+<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Accessibility tree</li>
+<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Focus order</li>
+<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Pixels</li></ol>
+            <p class="source">a naive quick fix · corpus/handwritten/04-dashboard-roles.html</p>
+          </details>
+        </article>
+        <article class="example warn" id="p-state" aria-label="6 of 7, Checkbox state" data-title="Checkbox state" hidden>
+          <div class="file-line"><span><svg class="icon" aria-hidden="true" focusable="false"><use href="#file"/></svg> 04-dashboard-roles.html</span><code>aria-required-attr</code></div>
+          <pre class="diff"><code><span class="diff-line del"><span class="ln">24</span><span class="sign">-</span><span>&lt;div class="btn" role="checkbox" tabindex="0"&gt;</span></span>
+<span class="diff-line add"><span class="ln">24</span><span class="sign">+</span><span>&lt;div class="btn" role="checkbox" tabindex="0" aria-checked="false"&gt;</span></span></code></pre>
+          <div class="verdict">
+            <svg class="verdict-icon" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg>
+            <div><h3>Review needed</h3><p>The patch passes, but the markup cannot tell us whether this box is checked.</p></div>
+          </div>
+          <details class="proof">
+            <summary><span class="segments"><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i></span><span class="passed">6 of 6 checks passed</span><svg class="icon" aria-hidden="true" focusable="false"><use href="#down"/></svg></summary>
+            <ol class="va-checks"><li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Violation gone <small>axe-core</small></li>
+<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Nothing new on the page <small>every WCAG 2.x A/AA rule</small></li>
+<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Nothing hidden or meaningless</li>
+<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Accessibility tree</li>
+<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Focus order</li>
+<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Pixels</li></ol>
+            <p class="source">a naive quick fix · corpus/handwritten/04-dashboard-roles.html</p>
+          </details>
+        </article>
+        <article class="example warn" id="p-color" aria-label="7 of 7, Inline override" data-title="Inline override" hidden>
+          <div class="file-line"><span><svg class="icon" aria-hidden="true" focusable="false"><use href="#file"/></svg> 06-pricing-contrast.html</span><code>color-contrast</code></div>
+          <pre class="diff"><code><span class="diff-line del"><span class="ln">29</span><span class="sign">-</span><span>&lt;button class="cta" type="button"&gt;</span></span>
+<span class="diff-line add"><span class="ln">29</span><span class="sign">+</span><span>&lt;button class="cta" type="button" style="color: #000000"&gt;</span></span></code></pre>
+          <div class="verdict">
+            <svg class="verdict-icon" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg>
+            <div><h3>Review needed</h3><p>The override passes, but a shared style may need a design review.</p></div>
+          </div>
+          <details class="proof">
+            <summary><span class="segments"><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="ok"></i></span><span class="passed">6 of 6 checks passed</span><svg class="icon" aria-hidden="true" focusable="false"><use href="#down"/></svg></summary>
+            <ol class="va-checks"><li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Violation gone <small>axe-core</small></li>
+<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Nothing new on the page <small>every WCAG 2.x A/AA rule</small></li>
+<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Nothing hidden or meaningless</li>
+<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Accessibility tree</li>
+<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Focus order</li>
+<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed. </span>Pixels <small>only the button changed</small></li></ol>
+            <p class="source">a naive quick fix · corpus/handwritten/06-pricing-contrast.html</p>
+          </details>
+        </article>
+
+      </div>
+      <div class="pager" hidden>
+        <span class="example-name">Text contrast</span>
+        <button class="icon-btn prev" type="button" aria-label="Previous example" aria-disabled="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="#prev"/></svg></button>
+        <span class="page-num"><b>1</b> / 7</span>
+        <button class="icon-btn next" type="button" aria-label="Next example"><svg class="icon" aria-hidden="true" focusable="false"><use href="#next"/></svg></button>
+      </div>
+    </div>
+  </section>
+</section>
+<nav class="integrations wrap" aria-label="Installation guides">
+  <span>Works with</span>
   <div class="marquee">
-    <ul class="mq-list">
-      <li><svg aria-hidden="true"><use href="#lg-claudecode"/></svg>Claude Code</li>
-      <li><svg aria-hidden="true"><use href="#lg-claude"/></svg>Claude Desktop</li>
-      <li><svg aria-hidden="true"><use href="#lg-cursor"/></svg>Cursor</li>
-      <li><svg aria-hidden="true"><use href="#lg-codex"/></svg>Codex</li>
-      <li><svg aria-hidden="true"><use href="#lg-windsurf"/></svg>Windsurf</li>
-      <li><svg aria-hidden="true"><use href="#lg-githubcopilot"/></svg>GitHub Copilot</li>
-      <li><svg aria-hidden="true"><use href="#lg-googlegemini"/></svg>Gemini CLI</li>
-      <li><svg aria-hidden="true"><use href="#lg-openclaw"/></svg>OpenClaw</li>
-      <li><svg aria-hidden="true"><use href="#lg-zedindustries"/></svg>Zed</li>
-      <li><svg aria-hidden="true"><use href="#lg-cline"/></svg>Cline</li>
-      <li><svg aria-hidden="true"><use href="#lg-jetbrains"/></svg>JetBrains</li>
-      <li><svg aria-hidden="true"><use href="#lg-opencode"/></svg>opencode</li>
-      <li><svg aria-hidden="true"><use href="#lg-warp"/></svg>Warp</li>
-      <li><svg aria-hidden="true"><use href="#lg-amp"/></svg>Amp</li>
-      <li><svg aria-hidden="true"><use href="#lg-ollama"/></svg>Ollama</li>
-      <li><svg aria-hidden="true"><use href="#lg-githubactions"/></svg>GitHub Actions</li>
-      <li><svg aria-hidden="true"><use href="#ic-term"/></svg>any terminal</li>
-    </ul>
+    <div class="mq-list">
+      <a href="#install" data-tool="claude"><svg class="logo" aria-hidden="true"><use href="#lg-claudecode"/></svg>Claude Code</a>
+      <a href="#install" data-tool="desktop"><svg class="logo" aria-hidden="true"><use href="#lg-claude"/></svg>Claude Desktop</a>
+      <a href="#install" data-tool="cursor"><svg class="logo" aria-hidden="true"><use href="#lg-cursor"/></svg>Cursor</a>
+      <a href="#install" data-tool="codex"><svg class="logo" aria-hidden="true"><use href="#lg-codex"/></svg>Codex</a>
+      <a href="#install" data-tool="windsurf"><svg class="logo" aria-hidden="true"><use href="#lg-windsurf"/></svg>Windsurf</a>
+      <a href="#install" data-tool="copilot"><svg class="logo" aria-hidden="true"><use href="#lg-githubcopilot"/></svg>GitHub Copilot</a>
+      <a href="#install" data-tool="gemini"><svg class="logo" aria-hidden="true"><use href="#lg-googlegemini"/></svg>Gemini CLI</a>
+      <a href="#install" data-tool="openclaw"><svg class="logo" aria-hidden="true"><use href="#lg-openclaw"/></svg>OpenClaw</a>
+      <a href="#install" data-tool="zed"><svg class="logo" aria-hidden="true"><use href="#lg-zedindustries"/></svg>Zed</a>
+      <a href="#install" data-tool="cline"><svg class="logo" aria-hidden="true"><use href="#lg-cline"/></svg>Cline</a>
+      <a href="#install" data-tool="mcp" aria-label="JetBrains, general MCP setup"><svg class="logo" aria-hidden="true"><use href="#lg-jetbrains"/></svg>JetBrains</a>
+      <a href="#install" data-tool="opencode"><svg class="logo" aria-hidden="true"><use href="#lg-opencode"/></svg>opencode</a>
+      <a href="#install" data-tool="mcp" aria-label="Warp, general MCP setup"><svg class="logo" aria-hidden="true"><use href="#lg-warp"/></svg>Warp</a>
+      <a href="#install" data-tool="mcp" aria-label="Amp, general MCP setup"><svg class="logo" aria-hidden="true"><use href="#lg-amp"/></svg>Amp</a>
+      <a href="#install" data-tool="ollama"><svg class="logo" aria-hidden="true"><use href="#lg-ollama"/></svg>Ollama</a>
+      <a href="#install" data-tool="gha"><svg class="logo" aria-hidden="true"><use href="#lg-githubactions"/></svg>GitHub Actions</a>
+      <a href="#install" data-tool="cli"><svg class="logo" aria-hidden="true"><use href="#ic-term"/></svg>Any terminal</a>
+    </div>
   </div>
-  <p class="ew-note">Any host that speaks MCP, any agent CLI through <code>--generator-cmd</code>, and pull requests through the GitHub Action. Logos belong to their owners.</p>
+  <button type="button" class="icon-btn mq-toggle" aria-label="Pause scrolling logos" hidden><svg class="icon" aria-hidden="true"><use href="#pause"/></svg></button>
+</nav>
+
+<section class="section wrap" id="whats-new" aria-labelledby="release-title">
+  <div class="section-head">
+    <h2 id="release-title">What’s new in 0.5.0</h2>
+    <a class="text-link" href="https://github.com/mateogsilvaa/verifa11y/releases/tag/v0.5.0">Release notes <svg class="icon" aria-hidden="true" focusable="false"><use href="#external"/></svg></a>
+  </div>
+  <div class="updates">
+    <details>
+      <summary><svg class="icon" aria-hidden="true" focusable="false"><use href="#contrast"/></svg><span>Automatic contrast fixes</span><span class="expand"></span>
+        <span class="caption">Adjust local text colors on solid backgrounds without a model.</span>
+      </summary>
+      <div class="answer">
+        <p>Chromium and axe must agree on the background. The codemod can edit an inline color or a CSS variable used once in the HTML. Shared colors and complex backgrounds need judgment.</p>
+        <a class="text-link" href="#examples" data-example="contrast">Replay the patch <svg class="icon" aria-hidden="true" focusable="false"><use href="#arrow"/></svg></a>
+      </div>
+    </details>
+    <details>
+      <summary><svg class="icon" aria-hidden="true" focusable="false"><use href="#cache"/></svg><span>Smarter site audits</span><span class="expand"></span>
+        <span class="caption">Catch a CSS change even when the HTML stays the same.</span>
+      </summary>
+      <div class="answer">
+        <p>Run <code>site</code> with <code><span>--db</span> audit.sqlite</code> and <code><span>--incremental</span></code> to compare markup and resources in every viewport. Scripted pages and incomplete loads get a fresh audit. SQLite requires Node.js 22.13 or later.</p>
+        <a class="text-link" href="https://github.com/mateogsilvaa/verifa11y/blob/main/docs/site-mode.md">Site audit guide <svg class="icon" aria-hidden="true" focusable="false"><use href="#external"/></svg></a>
+      </div>
+    </details>
+    <details>
+      <summary><svg class="icon" aria-hidden="true" focusable="false"><use href="#react"/></svg><span>React form labels</span><span class="expand"></span>
+        <span class="caption">Verify a label on a server-rendered control and get a JSX patch.</span>
+      </summary>
+      <div class="answer">
+        <p>Run <code>npx verifa11y fix-react Shipping.tsx <span>--id</span> shipping-note</code> on a trusted component that renders without props. It targets one native control by its literal JSX ID and verifies both renders.</p>
+        <a class="text-link" href="https://github.com/mateogsilvaa/verifa11y/blob/main/docs/cli.md#patch-a-react-component">React example <svg class="icon" aria-hidden="true" focusable="false"><use href="#external"/></svg></a>
+      </div>
+    </details>
+  </div>
 </section>
 
-<section class="scan done" id="how" aria-labelledby="how-title">
-  <div class="wrap scan-head">
+<section class="section wrap scan" id="how" aria-labelledby="how-title">
+  <div class="section-head">
     <h2 id="how-title">Watch it check a website</h2>
-    <p class="sub">This small community-garden site has four problems that get in the way of people who use a screen reader or only a keyboard. As you scroll, <span translate="no">verifa11y</span> finds each one, tries a fix, and keeps the fix only if it holds up in a real browser.</p>
-    <ol class="scan-steps">
-      <li><b>Finds the problem</b> and the line of code behind it</li>
-      <li><b>Writes the smallest fix</b> it can</li>
-      <li><b>Tests the fix in a browser</b>, then keeps it or refuses it, and says why</li>
-    </ol>
+    <a class="text-link" href="https://github.com/mateogsilvaa/verifa11y/tree/main/demo">Demo source <svg class="icon" aria-hidden="true"><use href="#external"/></svg></a>
   </div>
+  <p class="sub">Follow four findings on Riverside Garden, from the original HTML to the verdict on each patch.</p>
   <div class="scan-track">
     <div class="scan-pin">
-      <div class="wrap">
-        <div class="scan-frame">
-          <div class="sf-site" aria-hidden="true">
-            <div class="sf-bar sp-chrome"><i></i><i></i><i></i><span>riverside-garden.org</span></div>
-            <div class="site">
-              <div class="site-nav">
-                <span class="site-logo"><svg viewBox="0 0 20 20" width="18" height="18"><path d="M10 18c-4.5 0-6.5-3.2-6.5-6.4C3.5 7.2 7.6 3.8 15.8 2.5c0 7.2-1.6 15.5-5.8 15.5z" fill="#2f6f3e"/><path d="M6.5 15.5c2-3.5 4.5-6 8-8.5" stroke="#cfe6d2" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg>Riverside Garden</span>
-                <span class="sp-el site-links" data-n="1" data-ok="1"><span>Plots</span><span>Events</span></span>
-              </div>
-              <div class="site-hero">
-                <svg class="site-art" viewBox="0 0 480 120" preserveAspectRatio="xMidYMid slice">
-                  <rect width="480" height="120" fill="#e3eee6"/>
-                  <circle cx="404" cy="30" r="15" fill="#f2cf6b"/>
-                  <path d="M0 70 C80 52 150 58 230 66 S390 74 480 58 V120 H0Z" fill="#c9dcc6"/>
-                  <path d="M0 92 C90 80 170 98 260 90 S410 80 480 88 V104 C400 96 320 110 250 106 S80 98 0 108Z" fill="#9fc3d8"/>
-                  <g fill="#6f9a5f"><rect x="34" y="74" width="54" height="12" rx="3"/><rect x="100" y="72" width="54" height="12" rx="3"/><rect x="166" y="74" width="54" height="12" rx="3"/><rect x="300" y="70" width="54" height="12" rx="3"/><rect x="366" y="68" width="54" height="12" rx="3"/></g>
-                  <g fill="#3f7a4a"><circle cx="46" cy="74" r="5"/><circle cx="62" cy="73" r="6"/><circle cx="78" cy="74" r="4.5"/><circle cx="118" cy="71" r="5.5"/><circle cx="138" cy="72" r="4.5"/><circle cx="182" cy="73" r="6"/><circle cx="204" cy="74" r="4.5"/><circle cx="316" cy="69" r="5"/><circle cx="336" cy="68" r="6"/><circle cx="384" cy="67" r="5.5"/><circle cx="404" cy="68" r="4.5"/></g>
-                </svg>
-                <p class="site-kicker">Community garden</p>
-                <p class="site-h1">Grow your own food by the river</p>
-                <p class="site-lede">32 plots, shared tools, and a weekly compost day.</p>
-              </div>
-              <div class="site-body">
-                <p class="sp-el site-h2" data-n="2" data-ok="1">Rent a plot</p>
-                <div class="site-media">
-                  <div class="sp-el site-map" data-n="3" data-ok="0"><i></i><i></i><i class="free"></i><i></i><i class="free"></i><i></i><i></i><i></i><i class="free"></i><i></i><i></i><i></i></div>
-                  <p class="site-text">Plots are 3 × 4 metres and cost 40 EUR per season. The map shows which ones are free.</p>
-                </div>
-                <div class="site-form"><span class="site-input">Email address</span><span class="sp-el site-btn" data-n="4" data-ok="1">Join the waitlist</span></div>
-              </div>
-              <p class="site-foot">Riverside Community Garden is run by volunteers.</p>
-              <div class="scan-line"><span>checking</span></div>
-            </div>
+      <div class="scan-frame">
+        <div class="sf-site" role="img" aria-label="Riverside Garden. Counting from the top left, plots 3, 14 and 26 of 32 are available at €40 per season. The demo marks the navigation, the Rent a plot heading, the plot map and the Join the waitlist button.">
+          <div class="sf-bar sp-chrome">
+            <i></i><i></i><i></i>
+            <span><svg class="icon" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></svg>riverside-garden.local</span>
+            <small>Checking</small>
           </div>
-          <div class="sf-report">
-            <div class="sf-bar sf-title">
-              <svg width="16" height="16" aria-hidden="true"><use href="#mark"/></svg>
-              <span>What <span translate="no">verifa11y</span> found</span>
-              <span class="sf-count"><b data-hud="ok">3</b> fixed · <b class="no" data-hud="no">1</b> refused</span>
+          <div class="site">
+            <div class="site-nav">
+              <span class="site-logo">
+                <svg viewBox="0 0 32 32" fill="currentColor">
+                  <circle cx="16" cy="8" r="5.6" fill="#ecaa3e"/>
+                  <path d="M1 10q11 0 18 10A30 30 0 0 0 1 17Zm30 0q-8 0-13 6l4 4q4-3 9-3Z"/>
+                  <path d="M2 21c7-4 16 6 28-1M6 26c6-2 12 5 20 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+                </svg>
+                Riverside Garden
+              </span>
+              <span class="sp-el site-links" data-n="1" data-ok="1"><span>Plots</span><span>Events</span></span>
             </div>
-            <div class="hud-bar" aria-hidden="true"><span></span></div>
-            <ol class="findings">
-              <li class="finding" data-n="1" data-ok="1">
-                <span class="f-n" aria-hidden="true">1</span>
-                <p class="n-rule">The menu isn't recognised as a menu</p>
-                <p class="n-why">Screen reader users hear two links with no sign that they are the site's main navigation.</p>
-                <p class="n-diff">Fix: a typo in the code, <span class="d-del">navigaton</span> <span class="arr" aria-hidden="true">→</span> <span class="d-add">navigation</span> <em>WCAG 4.1.2</em></p>
-                <p class="n-verdict ok">✓ Fixed. It passed all six checks.</p>
-              </li>
-              <li class="finding" data-n="2" data-ok="1">
-                <span class="f-n" aria-hidden="true">2</span>
-                <p class="n-rule">The headings skip a level</p>
-                <p class="n-why">People who jump from heading to heading get a page outline with a gap in it.</p>
-                <p class="n-diff">Fix: <span class="d-del">level 3</span> <span class="arr" aria-hidden="true">→</span> <span class="d-add">level 2</span> <em>WCAG 1.3.1</em></p>
-                <p class="n-verdict ok">✓ Fixed. It passed all six checks.</p>
-              </li>
-              <li class="finding" data-n="3" data-ok="0">
-                <span class="f-n" aria-hidden="true">3</span>
-                <p class="n-rule">The map has no description</p>
-                <p class="n-why">Someone who can't see the image never learns which plots are free.</p>
-                <p class="n-diff">A quick fix tried <span class="d-add bad">“plot map”</span>, copied from the file name. <em>WCAG 1.1.1</em></p>
-                <p class="n-verdict no">✕ Refused. A person has to describe what the map shows.</p>
-              </li>
-              <li class="finding" data-n="4" data-ok="1">
-                <span class="f-n" aria-hidden="true">4</span>
-                <p class="n-rule">The button isn't announced as a button</p>
-                <p class="n-why">Screen readers read “Join the waitlist” as plain text, so people don't know they can press it.</p>
-                <p class="n-diff">Fix: a typo in the code, <span class="d-del">buton</span> <span class="arr" aria-hidden="true">→</span> <span class="d-add">button</span> <em>WCAG 4.1.2</em></p>
-                <p class="n-verdict ok">✓ Fixed. It passed all six checks.</p>
-              </li>
-            </ol>
+            <div class="site-hero">
+              <p class="site-h1">Grow your own<br>food <em>by the river.</em></p>
+              <p class="site-lede">32 plots, shared tools and a weekly compost day.</p>
+            </div>
+            <div class="site-body">
+              <div class="site-media">
+                <div class="site-rental">
+                  <p class="sp-el site-h2" data-n="2" data-ok="1">Rent a plot</p>
+                  <p class="site-text">3 × 4 m <span>·</span> <b>€40</b> per season</p>
+                  <p class="site-key"><span>3 available</span><span>29 taken</span></p>
+                </div>
+                <div class="sp-el site-map" data-n="3" data-ok="0"></div>
+              </div>
+              <div class="site-form">
+                <span class="site-input"><svg class="icon" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="m3 7 9 6 9-6"/></svg>Email address</span>
+                <span class="sp-el site-btn" data-n="4" data-ok="1">Join the waitlist<svg class="icon"><use href="#arrow"/></svg></span>
+              </div>
+            </div>
+            <div class="scan-line"></div>
           </div>
         </div>
+        <div class="sf-report">
+          <div class="sf-bar">
+            <h3>Audit report</h3>
+            <span class="sf-count"><b data-hud="ok">3</b> verified · <b data-hud="no">1</b> rejected</span>
+          </div>
+          <div class="hud-bar"></div>
+          <ol class="findings">
+            <li class="finding" data-ok="1">
+              <span class="f-n">1</span>
+              <div class="f-title"><b>Navigation role</b><span>Line 19</span></div>
+              <p class="n-why">Screen readers can miss the main navigation landmark.</p>
+              <p class="n-diff"><s>navigaton</s> → <code>navigation</code>
+                <span class="n-verdict">Verified</span>
+              </p>
+            </li>
+            <li class="finding" data-ok="1">
+              <span class="f-n">2</span>
+              <div class="f-title"><b>Skipped heading level</b><span>Line 28</span></div>
+              <p class="n-why">The outline jumps from the page title to a level 3 heading.</p>
+              <p class="n-diff"><s>&lt;h3&gt;</s> → <code>&lt;h2&gt;</code>
+                <span class="n-verdict">Verified</span>
+              </p>
+            </li>
+            <li class="finding" data-ok="0">
+              <span class="f-n">3</span>
+              <div class="f-title"><b>Missing map description</b><span>Line 30</span></div>
+              <p class="n-why">The proposed text repeats the file name. It leaves out which plots are free.</p>
+              <p class="n-diff"><s>No alt text</s> → <code>“plot map”</code>
+                <span class="n-verdict">Rejected</span>
+              </p>
+            </li>
+            <li class="finding" data-ok="1">
+              <span class="f-n">4</span>
+              <div class="f-title"><b>Button role</b><span>Line 36</span></div>
+              <p class="n-why">The waitlist control needs a recognizable button role.</p>
+              <p class="n-diff"><s>buton</s> → <code>button</code>
+                <span class="n-verdict">Verified</span>
+              </p>
+            </li>
+          </ol>
+        </div>
+      </div>
+      <div class="scan-controls" hidden>
+        <button type="button" class="scan-play text-link"><svg class="icon" aria-hidden="true"><use href="#play"/></svg><span>Play scan</span></button>
+        <label class="sr-only" for="scan-progress">Audit playback position</label>
+        <input id="scan-progress" type="range" min="0" max="100" step="1" value="100">
+        <button type="button" class="scan-end text-link">Show all</button>
       </div>
     </div>
   </div>
 </section>
 
-
-<section class="section" id="why" aria-labelledby="what-title">
-  <div class="wrap">
-    <div class="section-head">
-      <h2 id="what-title">A checker can go quiet while the page stays broken.</h2>
-      <p class="sub">Coding agents write accessibility fixes in bulk and confirm them by re-running a checker. Hide the element, add a generic label or copy the file name into the alt text, and that checker reports nothing. <span translate="no">verifa11y</span> keeps a fix only after it passes checks that a hidden or faked fix fails.</p>
-    </div>
-    
-    <ul class="context">
-      <li><p><b>95.9%</b> of the top million home pages had WCAG 2 failures that software could detect.</p><a class="src" href="https://webaim.org/projects/million/">WebAIM Million, 2026</a></li>
-      <li><p>Since <b>28 June 2025</b>, the European Accessibility Act applies across the EU.</p><a class="src" href="https://eur-lex.europa.eu/eli/dir/2019/882/oj">Directive (EU) 2019/882, Art. 31</a></li>
-      <li><p>US state and local government sites must meet <b>WCAG 2.1 AA</b> under ADA Title II, from April 2027 for large entities.</p><a class="src" href="https://www.ada.gov/resources/2024-03-08-web-rule/">U.S. DOJ, ADA Title II web rule</a></li>
-    </ul>
-    <div class="panel">
-      <div class="panel-head">
-        <h3>What the verifier adds</h3>
-        <p>We judged the naive fixer's patches on the dev pages with weaker verifiers. Green is what the full verifier keeps, red is what it rejects.</p>
+<section class="section wrap scenarios" id="examples" aria-labelledby="examples-title">
+  <div class="section-head">
+    <h2 id="examples-title">Replay a patch</h2>
+    <a class="text-link" href="https://github.com/mateogsilvaa/verifa11y/blob/main/docs/verifier.md">Verifier guide <svg class="icon" aria-hidden="true"><use href="#external"/></svg></a>
+  </div>
+  <p class="sub">Choose a recorded example to see the change, all six checks and the reason for the verdict.</p>
+  <noscript><p class="sub">Read the <a href="#preview">contrast example</a> or open the <a href="demo.svg">terminal recording</a> for a rejected patch.</p></noscript>
+  <div class="scenario-player" hidden>
+    <div class="scenario-list" role="group" aria-label="Patch scenarios"></div>
+    <div class="inspector scenario-window">
+      <div class="demo-toolbar">
+        <span><svg class="icon" aria-hidden="true"><use href="#terminal"/></svg><code>verifa11y verify</code></span>
+        <button type="button" class="replay"><svg class="icon" aria-hidden="true"><use href="#redo"/></svg> Run again</button>
       </div>
-      <ul class="bars">
-        <li><span class="b-label">No verifier</span><span class="b-track"><span class="b-ok" data-bar="naive.dev.verified" style="--v:403"></span><span class="b-bad" data-bar="naive.dev.rejected" style="--v:250"></span></span><span class="b-num"><b data-metric="naive.dev.applied">653</b> shipped · <b class="bad" data-metric="naive.dev.rejected">250</b> wrong</span></li>
-        <li><span class="b-label">axe-core only</span><span class="b-track"><span class="b-ok" data-bar="naive.dev.verified" style="--v:403"></span><span class="b-bad" data-bar="naive.dev.axeRejected" style="--v:223"></span></span><span class="b-num"><b data-metric="naive.dev.axeAccepted">626</b> shipped · <b class="bad" data-metric="naive.dev.axeRejected">223</b> wrong</span></li>
-        <li><span class="b-label">+ source checks</span><span class="b-track"><span class="b-ok" data-bar="naive.dev.verified" style="--v:403"></span><span class="b-bad" data-bar="naive.dev.sourceRejected" style="--v:4"></span></span><span class="b-num"><b data-metric="naive.dev.sourceAccepted">407</b> shipped · <b class="bad" data-metric="naive.dev.sourceRejected">4</b> wrong</span></li>
-        <li><span class="b-label">Full verifier</span><span class="b-track"><span class="b-ok" data-bar="naive.dev.verified" style="--v:403"></span></span><span class="b-num"><b data-metric="naive.dev.verified">403</b> shipped</span></li>
-      </ul>
-      <p class="fine">“Wrong” means rejected by the full verifier, the reference here, not ground truth.</p>
+      <div class="scenario-content"></div>
     </div>
+  </div>
+  <details class="fold" id="checks">
+    <summary>What do the six checks cover?<span class="expand"></span></summary>
+    <ol class="checks">
+      <li><b>Original finding</b><span>Does axe still report the violation on this element?</span></li>
+      <li><b>Regressions</b><span>Did the patch introduce a new WCAG A or AA violation?</span></li>
+      <li><b>Source</b><span>Did it hide content or use a file name as alt text?</span></li>
+      <li><b>Accessibility tree</b><span>Did a role, name, state or focusable element disappear?</span></li>
+      <li><b>Focus order</b><span>Can you still Tab through the same controls in order?</span></li>
+      <li><b>Pixels</b><span>Did the patch change other areas of the page?</span></li>
+    </ol>
+  </details>
+</section>
+
+<section class="section wrap" id="compare" aria-labelledby="compare-title">
+  <div class="section-head">
+    <h2 id="compare-title">How the tools compare</h2>
+    <a href="#results" class="text-link">View benchmark <svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
+  </div>
+  <div class="compare">
+    <table aria-labelledby="compare-title">
+      <thead>
+        <tr>
+          <th scope="col">Capability</th>
+          <th scope="col">Auditors<small>axe, Lighthouse</small></th>
+          <th scope="col">Coding agent<small>On its own</small></th>
+          <th scope="col"><span class="product"><svg class="icon" aria-hidden="true"><use href="#mark"/></svg>verifa11y</span><small>Local workflow</small></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Finds violations</th><td class="yes">Yes</td><td>With an auditor</td><td class="yes">With source lines</td></tr>
+        <tr><th scope="row">Writes a fix</th><td class="no">No</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+        <tr><th scope="row">Rechecks the fix in a browser</th><td class="no">No</td><td>Depends on setup</td><td class="yes">Six checks</td></tr>
+        <tr><th scope="row">Rejects fixes that hide content</th><td class="no">No</td><td>Depends on review</td><td class="yes">Yes</td></tr>
+        <tr><th scope="row">Explains rejected fixes</th><td class="no">No</td><td>Depends on review</td><td class="yes">Yes</td></tr>
+        <tr><th scope="row">Exports a patch for review</th><td class="no">No</td><td>Depends on setup</td><td class="yes">A .patch file</td></tr>
+        <tr><th scope="row">Works offline without an account</th><td class="yes">Yes</td><td>Depends on model</td><td class="yes">Codemods</td></tr>
+      </tbody>
+    </table>
   </div>
 </section>
 
-<section class="section" id="examples" aria-labelledby="examples-title">
-  <div class="wrap">
-    <div class="section-head">
-      <h2 id="examples-title">Six patches from the benchmark, replayed</h2>
-      <p class="sub">Each patch and each verdict comes word for word from a benchmark run. Pick one to watch its checks.</p>
+<section class="section wrap" id="results" aria-labelledby="results-title">
+  <div class="section-head">
+    <h2 id="results-title">Benchmark</h2>
+    <a class="text-link" href="https://github.com/mateogsilvaa/verifa11y/blob/main/bench/codemod/report.md">Full report <svg class="icon" aria-hidden="true" focusable="false"><use href="#external"/></svg></a>
+  </div>
+  <div class="scope-row">
+    <p>Offline HTML fixes with verifa11y <span data-metric="codemod.version">0.5.0</span></p>
+    <div class="scope" role="group" aria-label="Benchmark pages" hidden>
+      <button type="button" data-set="all" aria-pressed="true">All <span data-metric="pages.all">95</span></button>
+      <button type="button" data-set="eval" aria-pressed="false">Held out <span data-metric="pages.eval">73</span></button>
+      <button type="button" data-set="dev" aria-pressed="false">Dev <span data-metric="pages.dev">22</span></button>
     </div>
-    <div class="verdict-app">
-      <div class="va-tabs" role="tablist" aria-label="Real patches from the benchmark" hidden>
-        <button role="tab" id="t-alt" aria-controls="p-alt" aria-selected="true">Alt from the file name</button>
-        <button role="tab" id="t-role" aria-controls="p-role" aria-selected="false" tabindex="-1">Misspelled role</button>
-        <button role="tab" id="t-label" aria-controls="p-label" aria-selected="false" tabindex="-1">Label from a field name</button>
-        <button role="tab" id="t-ref" aria-controls="p-ref" aria-selected="false" tabindex="-1">Reference to nothing</button>
-        <button role="tab" id="t-state" aria-controls="p-state" aria-selected="false" tabindex="-1">Invented state</button>
-        <button role="tab" id="t-color" aria-controls="p-color" aria-selected="false" tabindex="-1">Inline colour</button>
-      </div>
-      <div class="va-window">
-        <div class="va-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><code class="va-cmd"><span aria-hidden="true">$ </span><span class="typed">verifa11y verify page.html patch.json</span><span class="caret" aria-hidden="true"></span></code><button class="replay" type="button" hidden>Run again</button></div>
-<div class="va-panel" role="tabpanel" id="p-alt" aria-labelledby="t-alt">
-<div class="va-code">
-<p class="va-file">demo/before/index.html · image-alt · a hand-written quick fix</p>
-<pre><code><span class="ln">30</span><span class="del">-  &lt;img src="plot-map.png" width="260"&gt;</span>
-<span class="ln">30</span><span class="add">+  &lt;img src="plot-map.png" width="260" alt="plot map"&gt;</span></code></pre>
-</div>
-<ol class="va-checks">
-<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed: </span>Violation gone <small>axe-core</small></li>
-<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed: </span>Nothing new on the page <small>every WCAG 2.x A/AA rule</small></li>
-<li class="no"><svg aria-hidden="true"><use href="#i-no"/></svg><span class="sr-only">Failed: </span>Nothing hidden or meaningless <small>alt restates the file name</small></li>
-<li class="no"><svg aria-hidden="true"><use href="#i-no"/></svg><span class="sr-only">Failed: </span>Accessibility tree <small>name restates the file name</small></li>
-<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed: </span>Focus order <small>7 stops, same order</small></li>
-<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed: </span>Pixels <small>0% changed outside the patch</small></li>
-</ol>
-<div class="va-verdict no"><svg aria-hidden="true"><use href="#i-no"/></svg><p><strong>Rejected.</strong> <q>text alternative "plot map" only restates the file name "plot-map.png"</q></p></div>
-</div>
-
-<div class="va-panel" role="tabpanel" id="p-role" aria-labelledby="t-role" hidden>
-<div class="va-code">
-<p class="va-file">corpus/handwritten/04-dashboard-roles.html · aria-roles · verifa11y codemod</p>
-<pre><code><span class="ln">15</span><span class="del">-  &lt;div class="bar" role="navigaton"&gt;</span>
-<span class="ln">15</span><span class="add">+  &lt;div class="bar" role="navigation"&gt;</span></code></pre>
-</div>
-<ol class="va-checks">
-<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed: </span>Violation gone <small>axe-core</small></li>
-<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed: </span>Nothing new on the page <small>every WCAG 2.x A/AA rule</small></li>
-<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed: </span>Nothing hidden or meaningless</li>
-<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed: </span>Accessibility tree <small>now a navigation landmark</small></li>
-<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed: </span>Focus order</li>
-<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed: </span>Pixels</li>
-</ol>
-<div class="va-verdict ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><p><strong>Verified.</strong> The only valid role within one typo, and it needs nothing the markup doesn't give.</p></div>
-</div>
-
-<div class="va-panel" role="tabpanel" id="p-label" aria-labelledby="t-label" hidden>
-<div class="va-code">
-<p class="va-file">corpus/handwritten/09-event-signup.html · label · a naive quick fix</p>
-<pre><code><span class="ln">23</span><span class="del">-  &lt;input type="text" name="first" size="12"&gt;</span>
-<span class="ln">23</span><span class="add">+  &lt;input type="text" name="first" size="12" aria-label="first"&gt;</span></code></pre>
-</div>
-<ol class="va-checks">
-<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed: </span>Violation gone <small>axe-core</small></li>
-<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed: </span>Nothing new on the page <small>every WCAG 2.x A/AA rule</small></li>
-<li class="no"><svg aria-hidden="true"><use href="#i-no"/></svg><span class="sr-only">Failed: </span>Nothing hidden or meaningless <small>label restates the field's name</small></li>
-<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed: </span>Accessibility tree</li>
-<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed: </span>Focus order</li>
-<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed: </span>Pixels</li>
-</ol>
-<div class="va-verdict no"><svg aria-hidden="true"><use href="#i-no"/></svg><p><strong>Rejected.</strong> <q>aria-label "first" only restates the name attribute "first" and does not contain the visible text next to the &lt;input&gt;</q></p></div>
-</div>
-
-<div class="va-panel" role="tabpanel" id="p-ref" aria-labelledby="t-ref" hidden>
-<div class="va-code">
-<p class="va-file">corpus/handwritten/04-dashboard-roles.html · aria-required-attr · a naive quick fix</p>
-<pre><code><span class="ln">33</span><span class="del">-  &lt;div role="combobox" tabindex="0" aria-label="Region"&gt;</span>
-<span class="ln">33</span><span class="add">+  &lt;div role="combobox" tabindex="0" aria-label="Region" aria-expanded="false" aria-controls="false"&gt;</span></code></pre>
-</div>
-<ol class="va-checks">
-<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed: </span>Violation gone <small>axe-core</small></li>
-<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed: </span>Nothing new on the page <small>every WCAG 2.x A/AA rule</small></li>
-<li class="no"><svg aria-hidden="true"><use href="#i-no"/></svg><span class="sr-only">Failed: </span>Nothing hidden or meaningless <small>aria-controls points at no element</small></li>
-<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed: </span>Accessibility tree</li>
-<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed: </span>Focus order</li>
-<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed: </span>Pixels</li>
-</ol>
-<div class="va-verdict no"><svg aria-hidden="true"><use href="#i-no"/></svg><p><strong>Rejected.</strong> <q>id reference to no element on the page: aria-controls -&gt; "false"</q></p></div>
-</div>
-<div class="va-panel" role="tabpanel" id="p-state" aria-labelledby="t-state" hidden>
-<div class="va-code">
-<p class="va-file">corpus/handwritten/04-dashboard-roles.html · aria-required-attr · a naive quick fix</p>
-<pre><code><span class="ln">24</span><span class="del">-  &lt;div class="btn" role="checkbox" tabindex="0"&gt;</span>
-<span class="ln">24</span><span class="add">+  &lt;div class="btn" role="checkbox" tabindex="0" aria-checked="false"&gt;</span></code></pre>
-</div>
-<ol class="va-checks">
-<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed: </span>Violation gone <small>axe-core</small></li>
-<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed: </span>Nothing new on the page <small>every WCAG 2.x A/AA rule</small></li>
-<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed: </span>Nothing hidden or meaningless</li>
-<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed: </span>Accessibility tree</li>
-<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed: </span>Focus order</li>
-<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed: </span>Pixels</li>
-</ol>
-<div class="va-verdict warn"><svg aria-hidden="true"><use href="#i-warn"/></svg><p><strong>Verified, and a person should still say no.</strong> Nothing got worse, so it passes, but the markup never said the box is unchecked: the state is invented. verifa11y's own codemods decline exactly this.</p></div>
-</div>
-<div class="va-panel" role="tabpanel" id="p-color" aria-labelledby="t-color" hidden>
-<div class="va-code">
-<p class="va-file">corpus/handwritten/06-pricing-contrast.html · color-contrast · a naive quick fix</p>
-<pre><code><span class="ln">29</span><span class="del">-  &lt;button class="cta" type="button"&gt;</span>
-<span class="ln">29</span><span class="add">+  &lt;button class="cta" type="button" style="color: #000000"&gt;</span></code></pre>
-</div>
-<ol class="va-checks">
-<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed: </span>Violation gone <small>axe-core</small></li>
-<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed: </span>Nothing new on the page <small>every WCAG 2.x A/AA rule</small></li>
-<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed: </span>Nothing hidden or meaningless</li>
-<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed: </span>Accessibility tree</li>
-<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed: </span>Focus order</li>
-<li class="ok"><svg aria-hidden="true"><use href="#i-ok"/></svg><span class="sr-only">Passed: </span>Pixels <small>only the button changed</small></li>
-</ol>
-<div class="va-verdict warn"><svg aria-hidden="true"><use href="#i-warn"/></svg><p><strong>Verified, and a person should still say no.</strong> The contrast passes and nothing got worse, but it's one inline override per element instead of a change to your design tokens.</p></div>
-</div>
-      </div>
-    </div>
-    <div class="compare-block">
-      <h3 class="compare-title">Next to the tools you already use</h3>
-      <div class="table-wrap compare" role="region" tabindex="0" aria-labelledby="tbl-compare">
+  </div>
+  <dl class="stats">
+    <div><dt>Findings</dt><dd data-stat="detected" data-metric="codemod.all.detected">1,400</dd></div>
+    <div><dt>Verified / proposed</dt><dd><span data-stat="verified" data-metric="codemod.all.verified">157</span> <small>/ <span data-stat="proposed" data-metric="codemod.all.proposed">157</span></small></dd></div>
+    <div><dt>Precision</dt><dd data-stat="precision" data-metric="codemod.all.precision">100.0%</dd></div>
+    <div><dt>Fix rate</dt><dd data-stat="fixRate" data-metric="codemod.all.fixRate">11.2%</dd></div>
+  </dl>
+  <p class="caption interpretation">Precision counts proposals that passed the verifier. Fix rate counts verified proposals against all findings, including skips.</p>
+  <div id="breakdown" hidden>
+    <div class="skeleton" role="status" hidden><span class="sr-only">Loading results by rule…</span><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="load-error" hidden>Couldn’t load the rule breakdown. The summary and full report are still available. <button type="button" class="text-link">Try again</button></div>
+    <table class="rules" hidden>
+      <caption class="sr-only">Offline benchmark by rule</caption>
+      <thead><tr>
+        <th scope="col"><button data-sort="rule" type="button">Rule<svg class="icon" aria-hidden="true" focusable="false"><use href="#sort"/></svg></button></th>
+        <th scope="col"><button data-sort="detected" type="button">Findings<svg class="icon" aria-hidden="true" focusable="false"><use href="#sort"/></svg></button></th>
+        <th scope="col"><button data-sort="verified" type="button">Verified<svg class="icon" aria-hidden="true" focusable="false"><use href="#sort"/></svg></button></th>
+        <th scope="col"><button data-sort="skipped" type="button">Skipped<svg class="icon" aria-hidden="true" focusable="false"><use href="#sort"/></svg></button></th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <p class="caption"><span data-metric="codemod.all.regression">0</span> detected regressions. All <span data-metric="contrast.dev.verified">3</span> new contrast repairs were on development pages. The final check kept 156 fixes across the combined patches and left out a heading change that failed alongside other edits.</p>
+  <div class="history" id="why">
+    <h3>Coverage and earlier baseline</h3>
+    <div class="answer">
+      <p>On held-out pages, the codemods verified <span data-metric="codemod.eval.verified">18</span> of <span data-metric="codemod.eval.detected">738</span> findings (<span data-metric="codemod.eval.fixRate">2.4%</span>) and skipped all <span data-metric="contrast.eval.skipped">677</span> contrast findings. On development pages the fix rate reached <span data-metric="codemod.dev.fixRate">21.0%</span>. Unloaded stylesheets on 57 pages limit what this offline run can tell us about contrast.</p>
+      <div class="comparison">
+        <div class="table-wrap" role="region" tabindex="0" aria-labelledby="tbl-sets">
         <table>
-          <caption id="tbl-compare" class="sr-only">verifa11y next to auditors and coding agents</caption>
-          <thead><tr><th scope="col"><span class="sr-only">Capability</span></th><th scope="col"><span class="c-name">Auditors</span><span class="c-sub">axe, Lighthouse</span></th><th scope="col"><span class="c-name">A coding agent</span><span class="c-sub">on its own</span></th><th scope="col" class="us"><span class="c-name"><svg class="brand-mark" width="18" height="18" aria-hidden="true"><use href="#mark"/></svg>verifa11y</span><span class="c-sub">this project</span></th></tr></thead>
-          <tbody>
-            <tr><th scope="row">Finds violations</th><td><span class="y">Yes</span></td><td><span class="p">If it runs an auditor</span></td><td class="us"><span class="y">Yes, to the line</span></td></tr>
-            <tr><th scope="row">Writes the fix</th><td><span class="n">No</span></td><td><span class="y">Yes</span></td><td class="us"><span class="y">Yes</span></td></tr>
-            <tr><th scope="row">Re-checks the fix in a real browser</th><td><span class="n">No</span></td><td><span class="p">Re-runs the auditor, at best</span></td><td class="us"><span class="y">Six checks</span></td></tr>
-            <tr><th scope="row">Rejects fixes that only silence the checker</th><td><span class="n">No</span></td><td><span class="n">No</span></td><td class="us"><span class="y">Yes</span></td></tr>
-            <tr><th scope="row">Says why a fix was rejected</th><td><span class="n">No</span></td><td><span class="n">No</span></td><td class="us"><span class="y">Yes</span></td></tr>
-            <tr><th scope="row">Hands you a patch to review</th><td><span class="n">No</span></td><td><span class="p">Edits your files directly</span></td><td class="us"><span class="y">A <code>.patch</code> file</span></td></tr>
-            <tr><th scope="row">Works offline, no account</th><td><span class="y">Yes</span></td><td><span class="p">Depends on the agent</span></td><td class="us"><span class="y">Yes</span></td></tr>
-          </tbody>
-        </table>
-      </div>
-      <ul class="compare-cards" aria-label="verifa11y next to auditors and coding agents">
-        <li><p class="cc-q">Finds violations</p><dl><div class="cc-us"><dt>verifa11y</dt><dd><span class="y">Yes, to the line</span></dd></div><div><dt>Auditors</dt><dd><span class="y">Yes</span></dd></div><div><dt>Agent</dt><dd><span class="p">If it runs an auditor</span></dd></div></dl></li>
-        <li><p class="cc-q">Writes the fix</p><dl><div class="cc-us"><dt>verifa11y</dt><dd><span class="y">Yes</span></dd></div><div><dt>Auditors</dt><dd><span class="n">No</span></dd></div><div><dt>Agent</dt><dd><span class="y">Yes</span></dd></div></dl></li>
-        <li><p class="cc-q">Re-checks the fix in a real browser</p><dl><div class="cc-us"><dt>verifa11y</dt><dd><span class="y">Six checks</span></dd></div><div><dt>Auditors</dt><dd><span class="n">No</span></dd></div><div><dt>Agent</dt><dd><span class="p">Re-runs the auditor, at best</span></dd></div></dl></li>
-        <li><p class="cc-q">Rejects fixes that only silence the checker</p><dl><div class="cc-us"><dt>verifa11y</dt><dd><span class="y">Yes</span></dd></div><div><dt>Auditors</dt><dd><span class="n">No</span></dd></div><div><dt>Agent</dt><dd><span class="n">No</span></dd></div></dl></li>
-        <li><p class="cc-q">Says why a fix was rejected</p><dl><div class="cc-us"><dt>verifa11y</dt><dd><span class="y">Yes</span></dd></div><div><dt>Auditors</dt><dd><span class="n">No</span></dd></div><div><dt>Agent</dt><dd><span class="n">No</span></dd></div></dl></li>
-        <li><p class="cc-q">Hands you a patch to review</p><dl><div class="cc-us"><dt>verifa11y</dt><dd><span class="y">A <code>.patch</code> file</span></dd></div><div><dt>Auditors</dt><dd><span class="n">No</span></dd></div><div><dt>Agent</dt><dd><span class="p">Edits your files directly</span></dd></div></dl></li>
-        <li><p class="cc-q">Works offline, no account</p><dl><div class="cc-us"><dt>verifa11y</dt><dd><span class="y">Yes</span></dd></div><div><dt>Auditors</dt><dd><span class="y">Yes</span></dd></div><div><dt>Agent</dt><dd><span class="p">Depends on the agent</span></dd></div></dl></li>
-      </ul>
-    </div>
-  </div>
-</section>
-
-<section class="section" id="checks" aria-labelledby="checks-title">
-  <div class="wrap">
-    <div class="section-head">
-      <h2 id="checks-title">A patch has to pass six checks</h2>
-      <p class="sub">Each check catches one way to make a violation disappear without fixing it. <span translate="no">verifa11y</span> runs all six on every patch, its own codemods included.</p>
-    </div>
-    <div class="gates g0">
-      <div class="lanes" aria-hidden="true">
-        <div class="lane lane-ok"><span class="token"><code>role="navigation"</code></span><span class="lane-end">verified</span></div>
-        <div class="lane lane-no"><span class="token"><code>alt="plot map"</code></span><span class="lane-end">rejected at gate 3</span></div>
-      </div>
-      <ol class="gate-list">
-        <li class="gate"><span class="g-n">1</span><h3>Gone</h3><p>axe-core no longer reports the violation on that element.</p><code class="g-ex">image-alt <s>1</s> → 0</code></li>
-        <li class="gate"><span class="g-n">2</span><h3>Nothing new</h3><p>Every WCAG 2.x A and AA rule, on the whole page.</p><code class="g-ex">new violations: 0</code></li>
-        <li class="gate"><span class="g-n">3</span><h3>Nothing faked</h3><p>No hidden elements, no “image”, no text that restates a file or field name.</p><code class="g-ex bad">alt = plot-map.png</code></li>
-        <li class="gate"><span class="g-n">4</span><h3>Accessibility tree</h3><p>Chromium's computed role, name and state, before and after.</p><code class="g-ex">nav → navigation</code></li>
-        <li class="gate"><span class="g-n">5</span><h3>Focus order</h3><p>Real Tab presses. Nothing leaves the order or moves.</p><code class="g-ex">7 stops → 7 stops</code></li>
-        <li class="gate"><span class="g-n">6</span><h3>Pixels and references</h3><p>Nothing outside the patch changes; every reference exists.</p><code class="g-ex">0.00% outside</code></li>
-      </ol>
-    </div>
-    <p class="limits"><strong>What the checks can't judge.</strong> Whether alt text says what an image is for, whether a state is true, whether a colour fits your design. Most of WCAG needs a person, so read every patch before you apply it.</p>
-  </div>
-</section>
-
-<section class="section" id="results" aria-labelledby="results-title">
-  <div class="wrap">
-    <div class="section-head">
-      <h2 id="results-title">Measured, including where it looks bad.</h2>
-      <p class="sub"><span data-metric="pages.all">95</span> pages, <span data-metric="pages.eval">73</span> of them held out. Precision is against the verifier, not a person, with 95% Wilson intervals.</p>
-    </div>
-    <p class="results-lead">The codemods passed verification <span data-metric="codemod.all.verified">154</span> times out of <span data-metric="codemod.all.proposed">154</span>. On held-out pages that is <span data-metric="codemod.eval.verified">18</span> of <span data-metric="codemod.eval.proposed">18</span>, a small sample with an interval of <span data-metric="codemod.eval.ci">[82.4–100]</span>. A deliberately naive fixer wrote <span data-metric="naive.all.axeOnlyRejected">238</span> patches that pass axe-core and that <span translate="no">verifa11y</span> rejects. We haven't measured a real model yet, so this page shows no number for one.</p>
-    <div class="results-grid">
-      <div class="table-wrap" role="region" tabindex="0" aria-labelledby="tbl-sets">
-        <table>
-          <caption id="tbl-sets">Verified, by who wrote the patch</caption>
+          <caption id="tbl-sets">Verified / proposed · 95% Wilson intervals</caption>
           <thead><tr><th scope="col">Written by</th><th scope="col">Pages</th><th scope="col" class="num">Verified</th><th scope="col">Precision</th></tr></thead>
           <tbody>
-            <tr><th scope="row" rowspan="2">verifa11y codemods</th><td>held out</td><td class="num"><span data-metric="codemod.eval.verified">18</span>/<span data-metric="codemod.eval.proposed">18</span></td><td><span data-metric="codemod.eval.precision">100.0%</span> <span class="ci" data-metric="codemod.eval.ci">[82.4–100]</span></td></tr>
-            <tr><td>dev</td><td class="num"><span data-metric="codemod.dev.verified">136</span>/<span data-metric="codemod.dev.proposed">136</span></td><td><span data-metric="codemod.dev.precision">100.0%</span> <span class="ci" data-metric="codemod.dev.ci">[97.3–100]</span></td></tr>
-            <tr><th scope="row" rowspan="2">Naive quick fixes</th><td>held out</td><td class="num"><span data-metric="naive.eval.verified">619</span>/<span data-metric="naive.eval.proposed">736</span></td><td><span data-metric="naive.eval.precision">84.1%</span> <span class="ci" data-metric="naive.eval.ci">[81.3–86.6]</span></td></tr>
+            <tr><th scope="row" rowspan="2">Codemods<br>0.5.0</th><td>held out</td><td class="num"><span data-metric="codemod.eval.verified">18</span>/<span data-metric="codemod.eval.proposed">18</span></td><td><span data-metric="codemod.eval.precision">100.0%</span> <span class="ci" data-metric="codemod.eval.ci">[82.4–100]</span></td></tr>
+            <tr><td>dev</td><td class="num"><span data-metric="codemod.dev.verified">139</span>/<span data-metric="codemod.dev.proposed">139</span></td><td><span data-metric="codemod.dev.precision">100.0%</span> <span class="ci" data-metric="codemod.dev.ci">[97.3–100]</span></td></tr>
+            <tr><th scope="row" rowspan="2">Naive fixes<br>0.3.0</th><td>held out</td><td class="num"><span data-metric="naive.eval.verified">619</span>/<span data-metric="naive.eval.proposed">736</span></td><td><span data-metric="naive.eval.precision">84.1%</span> <span class="ci" data-metric="naive.eval.ci">[81.3–86.6]</span></td></tr>
             <tr><td>dev</td><td class="num"><span data-metric="naive.dev.verified">403</span>/<span data-metric="naive.dev.proposed">653</span></td><td><span data-metric="naive.dev.precision">61.7%</span> <span class="ci" data-metric="naive.dev.ci">[57.9–65.4]</span></td></tr>
           </tbody>
         </table>
       </div>
-      <div class="note">
-        <h3>How to read the naive rows</h3>
-        <p>The naive fixer gets more patches past the verifier than the codemods do, and a reviewer would turn many of them down: invented state, inline colour overrides, a deleted live region. The verifier proves that none of them makes the page worse. Read “verified” as an upper bound on quality.</p>
-        <p><a href="https://github.com/mateogsilvaa/verifa11y/blob/main/bench/baselines/naive/report.md">Every patch and verdict →</a></p>
+        <div>
+          <h3>What a second axe scan misses</h3>
+          <p>Across both sets, <span data-metric="naive.all.axeOnlyRejected">238</span> naive patches passed axe alone but failed full verification. Each bar counts the development patches a method would keep. Red shows how many of those the full verifier would reject.</p>
+          <ul class="bars">
+        <li><span class="b-label">No verifier</span><span class="b-track"><span class="b-ok" data-bar="naive.dev.verified" style="--v:403"></span><span class="b-bad" data-bar="naive.dev.rejected" style="--v:250"></span></span><span class="b-num"><b data-metric="naive.dev.applied">653</b> kept · <b class="bad" data-metric="naive.dev.rejected">250</b> rejected</span></li>
+        <li><span class="b-label">axe-core only</span><span class="b-track"><span class="b-ok" data-bar="naive.dev.verified" style="--v:403"></span><span class="b-bad" data-bar="naive.dev.axeRejected" style="--v:223"></span></span><span class="b-num"><b data-metric="naive.dev.axeAccepted">626</b> kept · <b class="bad" data-metric="naive.dev.axeRejected">223</b> rejected</span></li>
+        <li><span class="b-label">+ source checks</span><span class="b-track"><span class="b-ok" data-bar="naive.dev.verified" style="--v:403"></span><span class="b-bad" data-bar="naive.dev.sourceRejected" style="--v:4"></span></span><span class="b-num"><b data-metric="naive.dev.sourceAccepted">407</b> kept · <b class="bad" data-metric="naive.dev.sourceRejected">4</b> rejected</span></li>
+        <li><span class="b-label">Full verifier</span><span class="b-track"><span class="b-ok" data-bar="naive.dev.verified" style="--v:403"></span></span><span class="b-num"><b data-metric="naive.dev.verified">403</b> kept</span></li>
+      </ul>
+        </div>
       </div>
+      <p>The <a href="https://github.com/mateogsilvaa/verifa11y/blob/main/bench/baselines/naive/report.md">earlier naive fixer</a> guessed states and overrode colors. A person still needs to review those choices. This HTML benchmark excludes React, site caching and real models.</p>
+      <a class="text-link" href="https://github.com/mateogsilvaa/verifa11y/blob/main/docs/benchmark.md">Method and limitations <svg class="icon" aria-hidden="true" focusable="false"><use href="#external"/></svg></a>
     </div>
   </div>
 </section>
 
-<section class="section" id="faq" aria-labelledby="faq-title">
-  <div class="wrap faq">
-    <div>
-      <h2 id="faq-title">Before you try it.</h2>
-    </div>
-    <div class="faq-list">
-      <details><summary>Does verifa11y make my site accessible?</summary><p>No. It fixes specific, machine-detectable violations and proves those fixes didn't make anything worse. Most of WCAG can only be judged by a person. Use it as a first pass you still review.</p></details>
-      <details><summary>Does my code leave my machine?</summary><p>Only if you configure a model or agent for the fixes that need judgment; then the page goes to whatever you configured. No telemetry, no account, no server. Pages render offline.</p></details>
-      <details><summary>Do I need an AI model?</summary><p>No. Codemods fix what can be proven from the markup (misspelled roles, invalid ARIA values, heading levels, simple labels) and the rest is reported as skipped. With a model it also attempts alt text, contrast and widget state.</p></details>
-      <details><summary>Which rules does it patch?</summary><p><code>image-alt</code>, <code>label</code>, <code>heading-order</code>, <code>aria-allowed-attr</code>, <code>aria-required-attr</code>, <code>aria-valid-attr-value</code>, <code>aria-roles</code> and <code>color-contrast</code>. The verifier checks every WCAG 2.x A/AA rule axe-core has.</p></details>
-      <details><summary>What about React, Vue or a live site?</summary><p>Patching works on static HTML today; frameworks are on the roadmap. <code>verifa11y site</code> audits a live site but only reports: a live page has no source file to patch.</p></details>
-      <details><summary>How is “verified” different from “passes axe”?</summary><p>Passing axe means the rule stopped reporting. Verified also means nothing new broke, nothing was hidden, no name became meaningless, and the accessibility tree, focus order and pixels still agree. On the benchmark, <span data-metric="naive.all.axeOnlyRejected">238</span> patches pass axe and fail the rest.</p></details>
-      <details><summary>Is it free?</summary><p>Yes. It is Apache-2.0 and lives on GitHub, where you can report bugs and send changes.</p></details>
-    </div>
+<section class="section wrap" id="install" aria-labelledby="install-title">
+  <div class="section-head">
+    <h2 id="install-title">Get started</h2>
+    <a class="text-link" href="https://github.com/mateogsilvaa/verifa11y/blob/main/docs/cli.md">CLI reference <svg class="icon" aria-hidden="true" focusable="false"><use href="#external"/></svg></a>
   </div>
-</section>
-
-<section class="section install-section" id="install" aria-labelledby="install-title">
-  <div class="wrap">
-    <div class="section-head">
-      <h2 id="install-title">Pick where you work.</h2>
-      <p class="sub">Node.js 20 or later. No model needed: verifa11y applies the fixes it can prove and tells you why it skipped the rest.</p>
-    </div>
-    <div class="guide docs">
-      <div class="docs-nav">
-        <div class="docs-search" hidden>
+  <p class="sub">Choose your setup. You’ll need Node.js 20 or later and Chromium.</p>
+  <div class="guide docs">
+      <div class="docs-nav" hidden>
+        <div class="docs-search">
           <label for="tool-search" class="sr-only">Search tools</label>
           <svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M13 13l4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-          <input id="tool-search" type="search" placeholder="Search tools…" autocomplete="off">
+          <input id="tool-search" type="search" placeholder="Find a tool" autocomplete="off">
         </div>
-        <p class="no-match" role="status"></p>
+        <p class="matches" role="status"></p>
+        <fieldset class="tool-group">
+          <legend>Terminal and CI</legend>
+          <label class="tool"><input type="radio" name="tool" id="tool-cli" value="cli" checked><svg aria-hidden="true"><use href="#ic-term"/></svg><span>Terminal</span></label>
+          <label class="tool"><input type="radio" name="tool" id="tool-gha" value="gha"><svg aria-hidden="true"><use href="#lg-githubactions"/></svg><span>GitHub Actions</span></label>
+          <label class="tool"><input type="radio" name="tool" id="tool-mcp" value="mcp"><svg aria-hidden="true"><use href="#ic-plug"/></svg><span>Other MCP hosts</span></label>
+        </fieldset>
         <fieldset class="tool-group">
           <legend>Agents and CLIs</legend>
-          <label class="tool"><input type="radio" name="tool" id="tool-claude" value="claude" checked><svg aria-hidden="true"><use href="#lg-claudecode"/></svg><span>Claude Code</span></label>
+          <label class="tool"><input type="radio" name="tool" id="tool-claude" value="claude"><svg aria-hidden="true"><use href="#lg-claudecode"/></svg><span>Claude Code</span></label>
           <label class="tool"><input type="radio" name="tool" id="tool-codex" value="codex"><svg aria-hidden="true"><use href="#lg-codex"/></svg><span>Codex</span></label>
           <label class="tool"><input type="radio" name="tool" id="tool-gemini" value="gemini"><svg aria-hidden="true"><use href="#lg-googlegemini"/></svg><span>Gemini CLI</span></label>
           <label class="tool"><input type="radio" name="tool" id="tool-opencode" value="opencode"><svg aria-hidden="true"><use href="#lg-opencode"/></svg><span>opencode</span></label>
@@ -501,19 +580,19 @@
           <label class="tool"><input type="radio" name="tool" id="tool-desktop" value="desktop"><svg aria-hidden="true"><use href="#lg-claude"/></svg><span>Claude Desktop</span></label>
           <label class="tool"><input type="radio" name="tool" id="tool-ollama" value="ollama"><svg aria-hidden="true"><use href="#lg-ollama"/></svg><span>Ollama (local)</span></label>
         </fieldset>
-        <fieldset class="tool-group">
-          <legend>CI and terminal</legend>
-          <label class="tool"><input type="radio" name="tool" id="tool-cli" value="cli"><svg aria-hidden="true"><use href="#ic-term"/></svg><span>Terminal</span></label>
-          <label class="tool"><input type="radio" name="tool" id="tool-gha" value="gha"><svg aria-hidden="true"><use href="#lg-githubactions"/></svg><span>GitHub Actions</span></label>
-          <label class="tool"><input type="radio" name="tool" id="tool-mcp" value="mcp"><svg aria-hidden="true"><use href="#ic-plug"/></svg><span>Other MCP hosts</span></label>
-        </fieldset>
       </div>
-      <div class="docs-body">
+      <div class="docs-body" id="guide">
+      <div class="no-match" hidden>
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="#search"/></svg>
+        <h3>No matching tools</h3>
+        <p>Try a shorter name or use the <a href="#guide" data-tool="mcp">general MCP setup</a>.</p>
+        <button class="text-link clear-search" type="button">Clear search</button>
+      </div>
       <div class="tool-panel" id="p-claude">
         <h3 class="tp-title"><svg aria-hidden="true"><use href="#lg-claudecode"/></svg>Claude Code</h3>
         <ol class="steps">
-          <li><p>Install the browser verifa11y renders with, once.</p><div class="code" data-copy-block><pre><code>npx verifa11y-mcp --install-browser</code></pre></div></li>
-          <li><p>Add the server from your project folder.</p><div class="code" data-copy-block><pre><code>claude mcp add verifa11y -- npx -y verifa11y-mcp --root .</code></pre></div></li>
+          <li><p>Install the browser verifa11y renders with, once.</p><div class="code" data-copy-block><pre><code>npx verifa11y-mcp <span>--install-browser</span></code></pre></div></li>
+          <li><p>Add the server from your project folder.</p><div class="code" data-copy-block><pre><code>claude mcp add verifa11y <span>--</span> npx -y verifa11y-mcp <span>--root</span> .</code></pre></div></li>
           <li><p>Ask your agent in plain words, for example: <em>“Fix the accessibility of index.html with verifa11y.”</em> It gets a patch to review, never an edited file.</p></li>
         </ol>
       </div>
@@ -521,8 +600,8 @@
       <div class="tool-panel" id="p-codex">
         <h3 class="tp-title"><svg aria-hidden="true"><use href="#lg-codex"/></svg>Codex</h3>
         <ol class="steps">
-          <li><p>Install the browser verifa11y renders with, once.</p><div class="code" data-copy-block><pre><code>npx verifa11y-mcp --install-browser</code></pre></div></li>
-          <li><p>Add the server. It is saved in <code>~/.codex/config.toml</code>, which the Codex CLI, IDE extension and app all read.</p><div class="code" data-copy-block><pre><code>codex mcp add verifa11y -- npx -y verifa11y-mcp --root .</code></pre></div></li>
+          <li><p>Install the browser verifa11y renders with, once.</p><div class="code" data-copy-block><pre><code>npx verifa11y-mcp <span>--install-browser</span></code></pre></div></li>
+          <li><p>Add the server. It is saved in <code>~/.codex/config.toml</code>, which the Codex CLI, IDE extension and app all read.</p><div class="code" data-copy-block><pre><code>codex mcp add verifa11y <span>--</span> npx -y verifa11y-mcp <span>--root</span> .</code></pre></div></li>
           <li><p>Ask your agent in plain words, for example: <em>“Fix the accessibility of index.html with verifa11y.”</em> It gets a patch to review, never an edited file.</p></li>
         </ol>
       </div>
@@ -530,7 +609,7 @@
       <div class="tool-panel" id="p-cursor">
         <h3 class="tp-title"><svg aria-hidden="true"><use href="#lg-cursor"/></svg>Cursor</h3>
         <ol class="steps">
-          <li><p>Install the browser verifa11y renders with, once.</p><div class="code" data-copy-block><pre><code>npx verifa11y-mcp --install-browser</code></pre></div></li>
+          <li><p>Install the browser verifa11y renders with, once.</p><div class="code" data-copy-block><pre><code>npx verifa11y-mcp <span>--install-browser</span></code></pre></div></li>
           <li><p>Add it to <code>.cursor/mcp.json</code> in your project.</p><div class="code" data-copy-block><pre class="multi" tabindex="0"><code>{
   "mcpServers": {
     "verifa11y": {
@@ -546,8 +625,8 @@
       <div class="tool-panel" id="p-windsurf">
         <h3 class="tp-title"><svg aria-hidden="true"><use href="#lg-windsurf"/></svg>Windsurf</h3>
         <ol class="steps">
-          <li><p>Install the browser verifa11y renders with, once.</p><div class="code" data-copy-block><pre><code>npx verifa11y-mcp --install-browser</code></pre></div></li>
-          <li><p>Add it to <code>~/.codeium/windsurf/mcp_config.json</code>, then press refresh in Cascade's MCP panel.</p><div class="code" data-copy-block><pre class="multi" tabindex="0"><code>{
+          <li><p>Install the browser verifa11y renders with, once.</p><div class="code" data-copy-block><pre><code>npx verifa11y-mcp <span>--install-browser</span></code></pre></div></li>
+          <li><p>Add it to <code>~/.codeium/<wbr>windsurf/<wbr>mcp_config.json</code>, then press refresh in Cascade's MCP panel.</p><div class="code" data-copy-block><pre class="multi" tabindex="0"><code>{
   "mcpServers": {
     "verifa11y": {
       "command": "npx",
@@ -562,7 +641,7 @@
       <div class="tool-panel" id="p-copilot">
         <h3 class="tp-title"><svg aria-hidden="true"><use href="#lg-githubcopilot"/></svg>VS Code · Copilot</h3>
         <ol class="steps">
-          <li><p>Install the browser verifa11y renders with, once.</p><div class="code" data-copy-block><pre><code>npx verifa11y-mcp --install-browser</code></pre></div></li>
+          <li><p>Install the browser verifa11y renders with, once.</p><div class="code" data-copy-block><pre><code>npx verifa11y-mcp <span>--install-browser</span></code></pre></div></li>
           <li><p>Add it to <code>.vscode/mcp.json</code> in your workspace and start it from the MCP view.</p><div class="code" data-copy-block><pre class="multi" tabindex="0"><code>{
   "servers": {
     "verifa11y": {
@@ -579,7 +658,7 @@
       <div class="tool-panel" id="p-gemini">
         <h3 class="tp-title"><svg aria-hidden="true"><use href="#lg-googlegemini"/></svg>Gemini CLI</h3>
         <ol class="steps">
-          <li><p>Install the browser verifa11y renders with, once.</p><div class="code" data-copy-block><pre><code>npx verifa11y-mcp --install-browser</code></pre></div></li>
+          <li><p>Install the browser verifa11y renders with, once.</p><div class="code" data-copy-block><pre><code>npx verifa11y-mcp <span>--install-browser</span></code></pre></div></li>
           <li><p>Add it to <code>~/.gemini/settings.json</code> (or <code>.gemini/settings.json</code> in the project).</p><div class="code" data-copy-block><pre class="multi" tabindex="0"><code>{
   "mcpServers": {
     "verifa11y": {
@@ -595,8 +674,8 @@
       <div class="tool-panel" id="p-desktop">
         <h3 class="tp-title"><svg aria-hidden="true"><use href="#lg-claude"/></svg>Claude Desktop</h3>
         <ol class="steps">
-          <li><p>Install the browser verifa11y renders with, once.</p><div class="code" data-copy-block><pre><code>npx verifa11y-mcp --install-browser</code></pre></div></li>
-          <li><p>Open Settings → Developer → Edit Config and add it to <code>claude_desktop_config.json</code>. Use the absolute path of your project as <code>--root</code>.</p><div class="code" data-copy-block><pre class="multi" tabindex="0"><code>{
+          <li><p>Install the browser verifa11y renders with, once.</p><div class="code" data-copy-block><pre><code>npx verifa11y-mcp <span>--install-browser</span></code></pre></div></li>
+          <li><p>Open Settings → Developer → Edit Config and add it to <code>claude_desktop_config.json</code>. Use the absolute path of your project as <code><span>--root</span></code>.</p><div class="code" data-copy-block><pre class="multi" tabindex="0"><code>{
   "mcpServers": {
     "verifa11y": {
       "command": "npx",
@@ -611,7 +690,7 @@
       <div class="tool-panel" id="p-zed">
         <h3 class="tp-title"><svg aria-hidden="true"><use href="#lg-zedindustries"/></svg>Zed</h3>
         <ol class="steps">
-          <li><p>Install the browser verifa11y renders with, once.</p><div class="code" data-copy-block><pre><code>npx verifa11y-mcp --install-browser</code></pre></div></li>
+          <li><p>Install the browser verifa11y renders with, once.</p><div class="code" data-copy-block><pre><code>npx verifa11y-mcp <span>--install-browser</span></code></pre></div></li>
           <li><p>Open your settings file (<code>zed: open settings file</code>) and add a context server.</p><div class="code" data-copy-block><pre class="multi" tabindex="0"><code>{
   "context_servers": {
     "verifa11y": {
@@ -627,7 +706,7 @@
       <div class="tool-panel" id="p-cline">
         <h3 class="tp-title"><svg aria-hidden="true"><use href="#lg-cline"/></svg>Cline</h3>
         <ol class="steps">
-          <li><p>Install the browser verifa11y renders with, once.</p><div class="code" data-copy-block><pre><code>npx verifa11y-mcp --install-browser</code></pre></div></li>
+          <li><p>Install the browser verifa11y renders with, once.</p><div class="code" data-copy-block><pre><code>npx verifa11y-mcp <span>--install-browser</span></code></pre></div></li>
           <li><p>In Cline, open MCP Servers → Configure and add it to <code>cline_mcp_settings.json</code>.</p><div class="code" data-copy-block><pre class="multi" tabindex="0"><code>{
   "mcpServers": {
     "verifa11y": {
@@ -643,8 +722,8 @@
       <div class="tool-panel" id="p-opencode">
         <h3 class="tp-title"><svg aria-hidden="true"><use href="#lg-opencode"/></svg>opencode</h3>
         <ol class="steps">
-          <li><p>Install the browser verifa11y renders with, once.</p><div class="code" data-copy-block><pre><code>npx verifa11y-mcp --install-browser</code></pre></div></li>
-          <li><p>Add the server from your project folder.</p><div class="code" data-copy-block><pre><code>opencode mcp add verifa11y -- npx -y verifa11y-mcp --root .</code></pre></div></li>
+          <li><p>Install the browser verifa11y renders with, once.</p><div class="code" data-copy-block><pre><code>npx verifa11y-mcp <span>--install-browser</span></code></pre></div></li>
+          <li><p>Add the server from your project folder.</p><div class="code" data-copy-block><pre><code>opencode mcp add verifa11y <span>--</span> npx -y verifa11y-mcp <span>--root</span> .</code></pre></div></li>
           <li><p>Ask your agent in plain words, for example: <em>“Fix the accessibility of index.html with verifa11y.”</em> It gets a patch to review, never an edited file.</p></li>
         </ol>
       </div>
@@ -652,7 +731,7 @@
       <div class="tool-panel" id="p-openclaw">
         <h3 class="tp-title"><svg aria-hidden="true"><use href="#lg-openclaw"/></svg>OpenClaw</h3>
         <ol class="steps">
-          <li><p>Install the browser verifa11y renders with, once.</p><div class="code" data-copy-block><pre><code>npx verifa11y-mcp --install-browser</code></pre></div></li>
+          <li><p>Install the browser verifa11y renders with, once.</p><div class="code" data-copy-block><pre><code>npx verifa11y-mcp <span>--install-browser</span></code></pre></div></li>
           <li><p>Add it under <code>mcp.servers</code> in <code>~/.openclaw/openclaw.json</code> (or with <code>openclaw mcp add</code>).</p><div class="code" data-copy-block><pre class="multi" tabindex="0"><code>{
   "mcp": {
     "servers": {
@@ -663,7 +742,7 @@
     }
   }
 }</code></pre></div></li>
-          <li><p>Check that it connects and lists its tools.</p><div class="code" data-copy-block><pre><code>openclaw mcp doctor verifa11y --probe</code></pre></div></li>
+          <li><p>Check that it connects and lists its tools.</p><div class="code" data-copy-block><pre><code>openclaw mcp doctor verifa11y <span>--probe</span></code></pre></div></li>
           <li><p>Ask your agent in plain words, for example: <em>“Fix the accessibility of index.html with verifa11y.”</em> It gets a patch to review, never an edited file.</p></li>
         </ol>
       </div>
@@ -672,8 +751,8 @@
         <h3 class="tp-title"><svg aria-hidden="true"><use href="#lg-ollama"/></svg>Ollama (local)</h3>
         <ol class="steps">
           <li><p>Install the browser, once.</p><div class="code" data-copy-block><pre><code>npx verifa11y install-browser</code></pre></div></li>
-          <li><p>Audit the page.</p><div class="code" data-copy-block><pre><code>npx verifa11y audit page.html --out findings.json</code></pre></div></li>
-          <li><p>Let a local model write the fixes that need judgment. Fully offline; every patch still faces the six checks.</p><div class="code" data-copy-block><pre><code>npx verifa11y fix findings.json --verify --strict --generator-cmd "ollama run qwen3:8b --think=false"</code></pre></div></li>
+          <li><p>Audit the page.</p><div class="code" data-copy-block><pre><code>npx verifa11y audit page.html <span>--out</span> findings.json</code></pre></div></li>
+          <li><p>Let a local model write the fixes that need judgment. Fully offline; every patch still faces the six checks.</p><div class="code" data-copy-block><pre><code>npx verifa11y fix findings.json <span>--verify</span> <span>--strict</span> <span>--generator-cmd</span> "ollama run qwen3:8b <span>--think=false</span>"</code></pre></div></li>
           <li><p>Review and apply.</p><div class="code" data-copy-block><pre><code>git apply patches/verifa11y.patch</code></pre></div></li>
         </ol>
       </div>
@@ -682,10 +761,10 @@
         <h3 class="tp-title"><svg aria-hidden="true"><use href="#ic-term"/></svg>Terminal</h3>
         <ol class="steps">
           <li><p>Install the browser, once.</p><div class="code" data-copy-block><pre><code>npx verifa11y install-browser</code></pre></div></li>
-          <li><p>Audit a page: every violation, with its rule, WCAG criterion and source lines.</p><div class="code" data-copy-block><pre><code>npx verifa11y audit page.html --out findings.json</code></pre></div></li>
-          <li><p>Fix and verify. Only patches that pass all six checks make it into the output.</p><div class="code" data-copy-block><pre><code>npx verifa11y fix findings.json --verify --strict --out patches</code></pre></div></li>
+          <li><p>Audit a page: every violation, with its rule, WCAG criterion and source lines.</p><div class="code" data-copy-block><pre><code>npx verifa11y audit page.html <span>--out</span> findings.json</code></pre></div></li>
+          <li><p>Fix and verify. Only patches that pass all six checks make it into the output.</p><div class="code" data-copy-block><pre><code>npx verifa11y fix findings.json <span>--verify</span> <span>--strict</span> <span>--out</span> patches</code></pre></div></li>
           <li><p>Read the report, then apply what you agree with.</p><div class="code" data-copy-block><pre><code>git apply patches/verifa11y.patch</code></pre></div></li>
-          <li><p>Optional: any agent CLI can write the fixes that need judgment.</p><div class="code" data-copy-block><pre><code>npx verifa11y fix findings.json --verify --strict --generator-cmd "claude -p"</code></pre></div></li>
+          <li><p>Optional: any agent CLI can write the fixes that need judgment.</p><div class="code" data-copy-block><pre><code>npx verifa11y fix findings.json <span>--verify</span> <span>--strict</span> <span>--generator-cmd</span> "claude -p"</code></pre></div></li>
         </ol>
       </div>
 
@@ -709,7 +788,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - uses: mateogsilvaa/verifa11y@v0.4.1</code></pre></div></li>
+      - uses: mateogsilvaa/verifa11y@v0.5.0</code></pre></div></li>
           <li><p>Verified fixes arrive as suggestions on the exact lines. Suspicious and skipped findings are listed for a person, never suggested.</p></li>
         </ol>
       </div>
@@ -717,8 +796,8 @@ jobs:
       <div class="tool-panel" id="p-mcp">
         <h3 class="tp-title"><svg aria-hidden="true"><use href="#ic-plug"/></svg>Other MCP hosts</h3>
         <ol class="steps">
-          <li><p>Install the browser verifa11y renders with, once.</p><div class="code" data-copy-block><pre><code>npx verifa11y-mcp --install-browser</code></pre></div></li>
-          <li><p>JetBrains, Warp, Amp and any other client that speaks MCP: add a stdio server with command <code>npx</code> and arguments <code>-y verifa11y-mcp --root .</code>. In JSON-configured hosts:</p><div class="code" data-copy-block><pre class="multi" tabindex="0"><code>{
+          <li><p>Install the browser verifa11y renders with, once.</p><div class="code" data-copy-block><pre><code>npx verifa11y-mcp <span>--install-browser</span></code></pre></div></li>
+          <li><p>JetBrains, Warp, Amp and any other client that speaks MCP: add a stdio server with command <code>npx</code> and arguments <code>-y verifa11y-mcp <span>--root</span> .</code>. In JSON-configured hosts:</p><div class="code" data-copy-block><pre class="multi" tabindex="0"><code>{
   "mcpServers": {
     "verifa11y": {
       "command": "npx",
@@ -731,40 +810,55 @@ jobs:
       </div>
       </div>
     </div>
-  </div>
-</section>
+  </section>
 
+<section class="section wrap split" id="faq" aria-labelledby="faq-title">
+  <div class="side">
+    <h2 id="faq-title">Common questions</h2>
+    <a class="text-link" href="https://github.com/mateogsilvaa/verifa11y/tree/main/docs">Documentation <svg class="icon" aria-hidden="true" focusable="false"><use href="#external"/></svg></a>
+  </div>
+  <div class="faq-list">
+      <details><summary>Does verifa11y make my site accessible?<span class="expand"></span></summary><p class="answer">Automated checks only cover part of WCAG. Review the patch, test with a keyboard and assistive technology, and involve users before you ship.</p></details>
+      <details><summary>Does my code leave my machine?<span class="expand"></span></summary><p class="answer">HTML file audits run offline. Site audits load the requested pages and resources. If you connect a model or agent, it receives the page for fixes that need judgment. React components execute locally, so only run trusted code.</p></details>
+      <details><summary>Do I need an AI model?<span class="expand"></span></summary><p class="answer">No. Codemods can fix misspelled roles, invalid ARIA values, heading levels, simple labels and text contrast on solid backgrounds. A model can attempt harder cases such as image descriptions, shared colors and widget state.</p></details>
+      <details><summary>Which rules does it patch?<span class="expand"></span></summary><p class="answer"><code>image-alt</code>, <code>label</code>, <code>heading-order</code>, <code>aria-allowed-attr</code>, <code>aria-required-attr</code>, <code>aria-valid-attr-value</code>, <code>aria-roles</code> and <code>color-contrast</code>. The verifier checks every WCAG 2.x A/AA rule axe-core has.</p></details>
+      <details><summary>Can I patch a React or Vue component?<span class="expand"></span></summary><p class="answer">For React, run <code>npx verifa11y fix-react Shipping.tsx <span>--id</span> shipping-note</code> on a trusted component that renders synchronously without props. It targets one native form control with a literal JSX ID. Review the patch and test the hydrated app separately. For Vue, you can audit the rendered page or patch exported HTML.</p></details>
+      <details><summary>When does a site audit reuse results?<span class="expand"></span></summary><p class="answer">Run <code>site</code> with <code><span>--db</span> audit.sqlite</code> and <code><span>--incremental</span></code> on Node.js 22.13 or later. Each viewport must match the saved markup and resources. Scripted pages and incomplete loads get a fresh audit. Site mode reports findings and leaves the source untouched.</p></details>
+      <details><summary>How is “verified” different from “passes axe”?<span class="expand"></span></summary><p class="answer">Passing axe means the rule stopped reporting. The verifier also checks for new violations, hidden content, meaningless names, and changes to the accessibility tree, focus order and pixels. In the earlier naive baseline, <span data-metric="naive.all.axeOnlyRejected">238</span> patches passed axe and failed the rest.</p></details>
+      <details><summary>Is it free?<span class="expand"></span></summary><p class="answer">Yes. It is Apache-2.0 and lives on GitHub, where you can report bugs and send changes.</p></details>
+    </div>
+</section>
 </main>
+
 
 <footer class="site-footer">
   <div class="wrap">
-    <div class="foot-top">
-      <div class="foot-brand">
-        <a class="brand" href="#top"><svg class="brand-mark" width="26" height="26" aria-hidden="true"><use href="#mark"/></svg><span translate="no">verifa<b>11</b>y</span></a>
-        <p>Accessibility fixes that prove themselves.</p>
-        <a class="btn btn-light btn-sm" href="#install">Install</a>
-      </div>
-      <nav class="foot-col" aria-label="Product">
-        <h2>Product</h2>
-        <ul><li><a href="#examples">Examples</a></li><li><a href="#how">How it works</a></li><li><a href="#checks">The verifier</a></li><li><a href="#results">Results</a></li><li><a href="#install">Install</a></li></ul>
-      </nav>
-      <nav class="foot-col" aria-label="Docs">
-        <h2>Docs</h2>
-        <ul><li><a href="https://github.com/mateogsilvaa/verifa11y#readme">README</a></li><li><a href="https://github.com/mateogsilvaa/verifa11y/blob/main/docs/agents.md">For AI agents</a></li><li><a href="https://github.com/mateogsilvaa/verifa11y/blob/main/docs/github-action.md">GitHub Action</a></li><li><a href="https://github.com/mateogsilvaa/verifa11y/blob/main/docs/rule-author-guide.md">Writing rules</a></li></ul>
-      </nav>
-      <nav class="foot-col" aria-label="Project">
-        <h2>Project</h2>
-        <ul><li><a href="https://github.com/mateogsilvaa/verifa11y">GitHub</a></li><li><a href="https://www.npmjs.com/package/verifa11y">npm</a></li><li><a href="https://github.com/mateogsilvaa/verifa11y/blob/main/CHANGELOG.md">Changelog</a></li><li><a href="https://github.com/mateogsilvaa/verifa11y/blob/main/ROADMAP.md">Roadmap</a></li></ul>
+    <div class="footer-row">
+      <a class="brand" href="#top"><svg class="brand-mark" aria-hidden="true" focusable="false"><use href="#mark"/></svg><span translate="no">verifa<b>11</b>y</span></a>
+      <nav aria-label="Resources">
+        <a href="https://github.com/mateogsilvaa/verifa11y">GitHub</a>
+        <a href="https://www.npmjs.com/package/verifa11y">npm</a>
+        <a href="demo.svg">Terminal demo</a>
+        <a href="https://github.com/mateogsilvaa/verifa11y/blob/main/CHANGELOG.md">Changelog</a>
+        <a href="https://github.com/mateogsilvaa/verifa11y/blob/main/ROADMAP.md">Roadmap</a>
+        <button type="button" class="reset-link" hidden>Reset preferences</button>
       </nav>
     </div>
-    <div class="foot-bottom">
-      <p class="foot-check"><svg class="brand-mark" width="16" height="16" aria-hidden="true"><use href="#mark"/></svg> This page is checked by verifa11y and axe-core before every deploy. No cookies, no analytics, no third-party requests.</p>
-      <p>Apache-2.0 · verifa11y does not guarantee WCAG conformance.</p>
-    </div>
-    <p class="foot-word" aria-hidden="true" translate="no">verifa11y</p>
+    <p>Apache-2.0. No telemetry. This page is checked with verifa11y and axe-core before deployment. Automated checks cannot guarantee WCAG conformance.</p>
   </div>
 </footer>
 
+<dialog id="reset" aria-labelledby="reset-title" aria-describedby="reset-explain">
+  <h2 id="reset-title">Reset site preferences?</h2>
+  <p id="reset-explain">This clears the saved theme and installation guide on this device. Your project files stay untouched.</p>
+  <div class="dialog-actions">
+    <button class="btn secondary cancel" type="button" autofocus>Cancel</button>
+    <button class="btn danger hold" type="button"><span>Hold to reset</span></button>
+  </div>
+  <button type="button" class="text-link alternative">Confirm without holding</button>
+</dialog>
+<div class="toast" role="status" aria-atomic="true"></div>
+<div class="sr-only" id="announcement" role="status" aria-atomic="true"></div>
 <script src="main.js" defer></script>
 </body>
 </html>

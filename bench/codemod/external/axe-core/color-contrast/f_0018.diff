@@ -1,0 +1,12 @@
+===================================================================
+--- a/color-contrast.html
++++ b/color-contrast.html
+@@ -524,7 +524,7 @@
+ <div style="position: relative; z-index: 1; width: 200px; height: 200px">
+   <div style="position: absolute">
+     <div style="transform: translate3d(0px, 0px, 0px)">
+-      <span id="fail13" style="background-color: #111; color: #000"
++      <span id="fail13" style="background-color: #111; color: #7c7c7c"
+         >low contrast</span
+       >
+       <span id="pass25" style="background-color: #fff; color: #000"

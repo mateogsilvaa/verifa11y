@@ -18,8 +18,8 @@ HTML file
 
 | | Tier 0: codemods | Tier 1: model or agent |
 |---|---|---|
-| Used for | fixes that can be computed from the markup alone | fixes that need judgment about meaning, design or state |
-| Rules | `label`, `heading-order`, `aria-roles`, `aria-allowed-attr`, `aria-valid-attr-value` (the cases they can prove) | `image-alt`, `color-contrast`, `aria-required-attr`, and whatever tier 0 declines |
+| Used for | fixes computed from markup and browser measurements | fixes that need judgment about meaning, design or state |
+| Rules | `label`, `heading-order`, `aria-roles`, `aria-allowed-attr`, `aria-valid-attr-value`, simple `color-contrast` cases | `image-alt`, `aria-required-attr`, and whatever tier 0 declines |
 | Cost | zero, offline, reproducible | tokens or local compute |
 | Bar | **100% precision** on the corpus, enforced in CI | measured and published, good or bad |
 

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120">
+  <title>Riverside Garden plot map</title>
+  <desc>Counting from the top left, plots 3, 14 and 26 are available among the four rows of eight beds.</desc>
+  <defs>
+    <rect id="bed" width="15" height="17" rx="2.5"/>
+    <g id="row" fill="#b5c5a6">
+      <use href="#bed"/><use href="#bed" x="19"/><use href="#bed" x="38"/><use href="#bed" x="57"/>
+      <use href="#bed" x="82"/><use href="#bed" x="101"/><use href="#bed" x="120"/><use href="#bed" x="139"/>
+    </g>
+    <g id="open">
+      <use href="#bed" fill="#156542"/>
+      <circle cx="7.5" cy="8.5" r="2.5" fill="#fff"/>
+    </g>
+    <g id="trees">
+      <circle r="7" fill="#a2bc83"/><circle cx="8" cy="1" r="5" fill="#799e6d"/>
+      <circle cx="2" cy="6" r="4" fill="#c2d6a5"/>
+    </g>
+  </defs>
+
+  <rect width="240" height="120" fill="#e1ead5"/>
+  <path d="M202-5c0 41 35 69-2 131h45V-5" fill="#99cfdd"/>
+  <path d="M193-5c0 42 36 67-4 131M0 65l202-13" fill="none" stroke="#fffdf3" stroke-width="5"/>
+  <path d="M217 0c1 31 27 60 0 120" fill="none" stroke="#bee6eb" stroke-width="1.5"/>
+  <g transform="translate(22 17) rotate(-4 77 43)">
+    <rect x="-5" y="-5" width="164" height="95" rx="6" fill="#fffdf3"/>
+    <use href="#row"/><use href="#row" y="21"/><use href="#row" y="47"/><use href="#row" y="68"/>
+    <use href="#open" x="38"/><use href="#open" x="101" y="21"/><use href="#open" x="19" y="68"/>
+  </g>
+  <use href="#trees" x="3" y="13"/><use href="#trees" x="44" y="4"/>
+  <use href="#trees" x="8" y="85"/><use href="#trees" x="14" y="102"/>
+  <use href="#trees" x="122" y="117"/><use href="#trees" x="173" y="109"/>
+  <use href="#trees" x="189" y="34"/><use href="#trees" x="191" y="73"/>
+  <g transform="translate(220 19)">
+    <circle r="12" fill="white" fill-opacity=".92"/>
+    <path d="m0-8 5 14-5-3-5 3Z" fill="#37503c"/>
+    <path d="M0-8 5 6 0 3Z" fill="#709791"/>
+  </g>
+</svg>
