@@ -55,6 +55,23 @@ export function extractNodeContext(el: Element, ruleId: string): NodeContext {
     computedStyle,
   };
 
+  if (ruleId === "color-contrast") {
+    let solid: string | undefined;
+    for (let node: Element | null = el; node; node = node.parentElement) {
+      const style = getComputedStyle(node);
+      if (style.opacity !== "1" || style.filter !== "none" || style.mixBlendMode !== "normal" ||
+          style.getPropertyValue("backdrop-filter") !== "none") {
+        solid = undefined;
+        break;
+      }
+      if (solid) continue;
+      if (style.backgroundImage !== "none") break;
+      if (/^rgb\(\d+, \d+, \d+\)$/.test(style.backgroundColor)) solid = style.backgroundColor;
+      else if (style.backgroundColor !== "rgba(0, 0, 0, 0)") break;
+    }
+    if (solid) ctx.solidBackground = solid;
+  }
+
   if (ruleId === "heading-order") {
     const headings = Array.from(document.querySelectorAll("h1,h2,h3,h4,h5,h6,[role=heading]"));
     ctx.headingOutline = headings.map((h) => {
@@ -80,6 +97,7 @@ export function describeContext(f: Finding): string {
       .map(([k, v]) => `${k}: ${v}`)
       .join("; ")}`,
   );
+  if (c.solidBackground) parts.push(`Resolved solid background: ${c.solidBackground}`);
   if (c.headingOutline) {
     parts.push(
       "Heading outline of the page (document order):\n" +

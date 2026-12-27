@@ -7,15 +7,17 @@ comparisons catch what changed for users, not whether the result is good: an `al
 about what the image means, and a `label` can be present and confusing. "Verified" means *the violation is gone and
 none of these checks found anything worse*. Review the patch before merging it.
 
-**Patching is static HTML only.** Site mode audits rendered pages, but a finding in generated markup must be fixed in
-the template or component, and verifa11y cannot find it there yet (roadmap phase 2).
+**Component patching is limited.** The standard workflow patches static HTML. The CLI can also patch an isolated
+server-rendered React form control identified by a literal JSX id. Site mode reports findings against the rendered
+page. Use the source component and its literal id to run [`fix-react`](cli.md#patch-a-react-component).
 
 **Remote stylesheets are not loaded.** File mode is offline, so a page styled from a CDN is judged without those
 styles, and contrast results can be wrong or missing. verifa11y warns when that happens; use `verifa11y site` on the
 running page instead. Missing local stylesheets and template syntax get the same kind of warning.
 
-**Contrast is fixed as a loose value.** Tier 1 changes a colour where the text is styled; resolving the background up
-the tree and proposing a design-token change instead is roadmap phase 3 work that is not done.
+**Automatic contrast repairs cover simple colors.** The codemod handles a local text color against a measured solid
+background. It edits an isolated CSS custom property when the declaration and its single use are in the HTML.
+Shared tokens, external CSS, image backgrounds and other complex cases still require judgment.
 
 **Cost and latency.** Every patch costs a browser re-audit with the extra probes (about 0.3 s per patch on the
 corpus) and, in tier 1, a model call. One shared Chromium (a fresh context per audit), bounded concurrency, prompt

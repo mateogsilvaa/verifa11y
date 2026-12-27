@@ -36,7 +36,7 @@ than half-working codemods for templates.
 - [x] URL mode with real rendering: network-idle wait, viewports (mobile, tablet, desktop, custom), a capture per
       finding; findings repeated across pages grouped as template candidates
 - [x] Authentication by cookies, headers and basic auth, to audit staging (sent to the target origin only)
-- [x] Incremental runs: pages whose served HTML is byte-identical reuse the stored audit
+- [x] Incremental runs: reuse stored audits when rendered markup and loaded resources match in all viewports
 - [x] Shared browser, isolated context per page, configurable concurrency
 - [x] SQLite storage (`node:sqlite`): sites, pages, findings, patches, verifications, runs
 - [x] Sandbox: browser-level allowlist of origins; container with pinned Node, Playwright and axe, non-root, CPU and
@@ -44,6 +44,8 @@ than half-working codemods for templates.
 - [ ] Network-level egress restricted to the target (needs an egress proxy; documented in docs/sandbox.md, not shipped)
 
 ## Phase 2: from text patch to codemod
+
+- [x] First React repair: map a literal JSX id to a rendered form control and verify a single source label edit
 
 - AST per format: parse5/posthtml for HTML, ts-morph or jscodeshift for JSX/TSX, `@vue/compiler-sfc`, Astro's parser
 - Patches as AST operations with source maps; the exact `before` is still checked, but application is structural
@@ -61,8 +63,8 @@ than half-working codemods for templates.
 - [x] Wider suspicion scoring: node removed, aria-hidden, `inert`, role=presentation, generic alt, alt equal to the
       file name, text hidden with clip-path
 - [x] Configurable regression threshold (`--regression-impact`, `--max-visual-change`, `--max-layout-shift`)
-- [ ] Real contrast: resolve the background up the tree, ignore image backgrounds, propose a token change (CSS
-      variable, tailwind.config entry) instead of a loose hex value
+- [x] Contrast codemod for a resolved solid background and a local color or isolated CSS variable
+- [ ] Contrast repairs for shared design tokens and styles outside the HTML
 - [ ] Open the Rule API to external packages (after the contrast work and the phase 4 conformance suite)
 
 ## Phase 4: rule ecosystem

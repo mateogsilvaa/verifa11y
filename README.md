@@ -185,8 +185,9 @@ caveat is in the [benchmark report](docs/benchmark.md).
 
 ## Limitations
 
-- **Static HTML only.** Templates and JavaScript frameworks are not patched yet. Site mode audits rendered pages but
-  never patches them.
+- **Source patching.** The main workflow targets static HTML. The CLI also supports
+  [a form-label repair in server-rendered React](docs/cli.md#patch-a-react-component). Site mode reports
+  findings on live pages.
 - **Eight rules are patched:** `image-alt`, `label`, `heading-order`, `aria-roles`, `aria-required-attr`,
   `aria-allowed-attr`, `aria-valid-attr-value` and `color-contrast`. Everything else axe finds is used to detect
   regressions.

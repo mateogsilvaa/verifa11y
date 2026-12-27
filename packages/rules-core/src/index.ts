@@ -6,7 +6,8 @@ import { ariaRoles } from "./aria-roles.js";
 import { ariaValidAttrValue } from "./aria-valid-attr-value.js";
 import { headingOrder } from "./heading-order.js";
 import { imageAlt } from "./image-alt.js";
-import { ariaRequiredAttr, colorContrast } from "./judgment-rules.js";
+import { colorContrast } from "./color-contrast.js";
+import { ariaRequiredAttr } from "./judgment-rules.js";
 import { label } from "./label.js";
 
 export { ariaAllowedAttr, ariaRequiredAttr, ariaRoles, ariaValidAttrValue, colorContrast, headingOrder, imageAlt, label };
