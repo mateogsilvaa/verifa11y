@@ -1,14 +1,22 @@
 ## Analysis
 
-**Eval first.** On the 73 held-out eval pages, tier 0 proposed 18 patches (8 `heading-order`, 8 `aria-allowed-attr`,
-2 `label`) and the verifier accepted all 18: 100% [82.4–100]. Eighteen patches cannot tell 100% from 85%, so this
-says tier 0 did not fail on pages it was not written for, not that it never will. The eval fix rate is 2.4%
-[1.5–3.8] (18 of 738): 677 of the 738 eval violations are `color-contrast`, which tier 0 never touches, and three
-pages hold 547 of the 738. 29 of the 73 eval pages have no violation of the patched rules. The rest of this analysis
-was written about the 22 dev pages, which were read while the codemods were written.
+**Held-out results.** On the 73 eval pages, the verifier accepted all 18 proposals (8 `heading-order`,
+8 `aria-allowed-attr`, 2 `label`). The 95% Wilson interval for precision is wide at 82.4–100%.
+The fix rate was 2.4% (18 of 738), unchanged from the previous run. The codemod declined all 677 contrast
+findings on these pages. Of the 73 pages, 29 had no findings for the eight rules.
 
-This run is **tier 0 only**: deterministic codemods, no model, no network. It is the floor verifa11y gives on a
-machine with nothing configured, and the part of the system that must never be wrong.
+**What changed in 0.5.0.** The offline HTML run verified 157 of 157 individual proposals across 1,400 findings.
+It skipped 1,243 and detected zero regressions. All three additional fixes came from `color-contrast` on dev
+pages. Two were in the axe-core fixture and one changed the billing text from `#c4c4c4` to `#767676` on white
+in the [pricing example](handwritten/06-pricing-contrast/f_0005.diff). The dev fix rate rose from 20.5% to
+21.0% (139 of 662). This run uses no model and measures neither React repairs nor incremental site audits.
+
+**Combined output.** The final check kept 156 fixes. On the [event signup page](handwritten/09-event-signup/summary.json),
+the heading change for “Dietary needs” passed by itself but left a heading-order violation alongside another edit.
+The verifier excluded that change. Precision and fix rate above use individually verified proposals.
+
+**Offline limits.** Chromium reported unloaded stylesheets on 57 pages (53 eval, 4 dev). Missing styles can
+affect contrast detection and visual comparisons. Review these rates in the context of this corpus.
 
 **Precision: every tier-0 patch verified.** No suspicious patches, no regressions, no patches that left the
 violation in place. Getting there took two fixes to `heading-order` found by this benchmark: re-levelling a heading
@@ -18,9 +26,9 @@ as "persists"). The current codemod moves siblings with the target, re-levels on
 leaves pre-existing problems to their own findings, and declines when keeping the outline intact would take more
 than a small patch.
 
-**Coverage is low on purpose.** The fix rate is about a fifth of what was detected. Most of the rest is tier 1 by
-design: `image-alt`, `color-contrast` and `aria-required-attr` need judgment about meaning, design or widget state,
-and tier 0 does not touch them. The other skips are codemods declining:
+**Why findings were skipped on dev pages.** Image descriptions and required widget state need judgment.
+Contrast repairs need an isolated local color and a measured solid background. Only 3 of 181 dev contrast
+findings met the conditions. The other rules also decline ambiguous edits.
 
 - `aria-allowed-attr` fixes most of its findings by removing attributes that assistive technology ignores anyway.
   It declines state attributes (`aria-checked` on a `<button>`, `aria-selected` on a link): those usually mean the
@@ -39,8 +47,8 @@ and tier 0 does not touch them. The other skips are codemods declining:
 suspicion check. Two tier-0 decisions are worth naming because the verifier cannot judge them. `aria-pressed="0"`
 becomes `"false"`, which takes the author at their word even on a "Delete account" button that was probably never
 meant to be a toggle. And removing a disallowed `aria-level` from a `<div>` keeps what users get today but does not
-recover what the author meant (probably a heading). Phase 3 (accessibility-tree diff) will make the first kind of
-change visible to the verifier.
+recover what the author meant (probably a heading). The accessibility-tree comparison can flag a change in
+computed state. Only a person can judge whether that state is right for this control.
 
 **Where the lesson came from.** The prototype had a naive "heuristic" generator instead of codemods. Its
 file-name alt text (`q3-sales.png` → `alt="Q3 sales"`) passed axe 88% of the time on this corpus, until the verifier

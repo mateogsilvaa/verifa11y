@@ -1,9 +1,33 @@
 {
   "findingId": "f_0005",
-  "status": "skipped",
-  "ruleGone": false,
+  "ruleGone": true,
   "newViolations": [],
   "suspicious": false,
-  "reason": "needs judgment (tier-1 rule without codemod); no model configured",
-  "tier": null
+  "reason": null,
+  "status": "verified",
+  "checks": {
+    "ax": [],
+    "focus": {
+      "before": 2,
+      "after": 2,
+      "lost": [],
+      "added": [],
+      "reordered": false
+    },
+    "visual": [
+      {
+        "viewport": "desktop",
+        "changeOutside": 0,
+        "changedPixelsOutside": 0,
+        "size": [
+          1280,
+          900,
+          1280,
+          900
+        ],
+        "layoutShift": 0
+      }
+    ]
+  },
+  "tier": 0
 }

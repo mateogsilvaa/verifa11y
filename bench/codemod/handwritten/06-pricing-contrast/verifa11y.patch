@@ -1,0 +1,12 @@
+diff --git a/corpus/handwritten/06-pricing-contrast.html b/corpus/handwritten/06-pricing-contrast.html
+--- a/corpus/handwritten/06-pricing-contrast.html
++++ b/corpus/handwritten/06-pricing-contrast.html
+@@ -31,7 +31,7 @@
+     <section class="plan">
+       <h2>Pro <span class="badge">Popular</span></h2>
+       <p class="price">6 EUR</p>
+-      <p style="color: #c4c4c4">Billed yearly. Cancel any time.</p>
++      <p style="color: #767676">Billed yearly. Cancel any time.</p>
+       <button class="cta" type="button">Go Pro</button>
+     </section>
+   </main>

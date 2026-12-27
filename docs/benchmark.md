@@ -1,33 +1,42 @@
 # Benchmark and results
 
-Every number this project publishes, including the ones that look bad. Quote the eval rows.
-
-anything on (quote these), and 22 **dev** pages that were read and debugged while the codemods were written
-([held-out rule](../corpus/README.md#held-out-rule)).
+Use the **eval** rows when quoting results. Those 73 pages were held out. The 22 **dev** pages were used to
+tune the codemods ([held-out rule](../corpus/README.md#held-out-rule)). The latest offline run used verifa11y
+0.5.0 on 2026-12-27. The naive baseline is a separate 0.3.0 run from 2026-11-20 with the same browser and axe
+versions. It measures the verifier available at that time.
 
 | Who writes the patches | Set | Proposed | Verified | Precision vs the verifier | Fix rate | Report |
 |---|---|---:|---:|---|---:|---|
 | Tier 0: codemods (offline, no model) | eval | 18 | 18 | 100% [82.4–100] | 2.4% | [bench/codemod](../bench/codemod/report.md) |
-| | dev | 136 | 136 | 100% [97.3–100] | 20.5% | |
+| | dev | 139 | 139 | 100% [97.3–100] | 21.0% | |
 | Naive baseline: unchecked quick fixes (a strawman, on purpose) | eval | 736 | 619 | 84.1% [81.3–86.6] | 83.9% | [bench/baselines/naive](../bench/baselines/naive/report.md) |
 | | dev | 653 | 403 | 61.7% [57.9–65.4] | 60.9% | |
 | Tier 1: a real model | | not measured yet | | | | [report.md](../report.md) |
 
-The eval set is mostly one rule: 677 of its 738 violations are `color-contrast`, which tier 0 never touches, and three
-pages hold 547 of the 738. Tier 0's eval precision rests on 18 patches, an interval of 82–100%. The intervals also
-assume independent findings, and violations repeated by one stylesheet across a table are not, so read them as
-narrower than they should be. The rest of this section is about the dev pages, where the rule-by-rule analysis was
-done.
+## What changed in 0.5.0
 
-Read the second row carefully. The [naive fixer](../bench/baselines/naive-fixer.mjs) gets **more** patches verified than
-the codemods, and many of them are patches a reviewer would reject: `aria-checked="false"` invented for a checkbox
-whose state is unknown, `aria-live="loud"` removed instead of corrected, `style="color: #000000"` on 169
-elements. None of them makes the page worse for assistive technology, which is what the verifier can prove; several
-do not make it better. So:
+- **Held out.** The verifier accepted all 18 proposals for 738 findings (2.4% fix rate). The codemod declined
+  all 677 contrast findings. With only 18 proposals, the 95% Wilson interval for precision spans 82.4–100%.
+  Repeated violations from one stylesheet can also make the intervals look narrower than they should.
+- **Development.** Three new contrast fixes raised the count from 136 to 139 of 662 findings (21.0%).
+  Two came from the [axe-core fixture](../bench/codemod/external/axe-core/color-contrast/verifa11y.patch)
+  and one from the [pricing page](../bench/codemod/handwritten/06-pricing-contrast/f_0005.diff).
+- **Combined.** The verifier accepted 157 of 157 individual proposals across 1,400 findings, with zero
+  detected regressions. The final output kept 156 fixes because a [heading edit](../bench/codemod/handwritten/09-event-signup/summary.json)
+  passed alone but failed alongside other changes. **Precision** divides verified proposals by proposals.
+  **Fix rate** divides verified proposals by findings, including the 1,243 skipped here.
+- **Limits.** Offline audits warned about unloaded stylesheets on 57 pages, which may affect contrast
+  and visual checks. The benchmark measures HTML patches. React rendering and incremental site audits are
+  covered separately by tests.
 
-- **"Verified" is an upper bound, not a grade.** The verifier proves "nothing got worse", not "this is what the
-  author meant". Tier 0 is at 100% because its codemods decline those cases, not because the verifier would catch
-  them. Every patch still needs a human review before merge.
+## What the earlier baseline measures
+
+The [naive fixer](../bench/baselines/naive-fixer.mjs) produced patches a reviewer might reject even after
+they passed verification. Examples include guessing a checkbox state, deleting an invalid live region
+attribute and overriding text colors inline.
+
+- **Human review matters.** A verified patch cleared the original violation and passed the regression checks.
+  A person still has to judge whether the change matches the author's intent.
 - **The verifier still earns its place.** Of the naive fixer's 653 patches it rejected 250 (38.3%) that a pipeline
   without it would have shipped as fixed; re-running axe alone would have let 223 of them through:
 
@@ -49,7 +58,7 @@ patch.
 
 ### A rejected patch
 
-What the verifier says about the alt text a hurried fixer writes (from the demo above, `verifa11y verify`):
+Here is the verdict from `verifa11y verify` for the [demo page](../demo/before/index.html).
 
 ```json
 {
@@ -67,7 +76,7 @@ axe is satisfied (`ruleGone: true`, nothing new); the patch is rejected anyway, 
 
 ## Benchmark
 
-95 broken pages in [`corpus/`](../corpus), in two sets:
+The [corpus](../corpus) contains 95 HTML pages in two sets.
 
 - **eval** (73 pages, held out): built pages of 14 Start Bootstrap templates, 20 Bootstrap 5.3.9 examples, 13 MDN
   learning-area accessibility pages and 7 axe-core fixtures not used in dev, each with its source and license. 29 of
@@ -81,15 +90,13 @@ Every run below uses the full verifier (axe, static checks, accessibility tree, 
 | Run | Set | Fix rate | Precision vs the verifier [95% CI] | False-fix | Regression | Report |
 |---|---|---|---|---|---|---|
 | Tier 0 only (no model, offline) | eval | 2.4% | **100% [82.4–100]**, 18/18 | 0.0% | 0.0% | [bench/codemod/report.md](../bench/codemod/report.md) |
-| | dev | 20.5% | **100% [97.3–100]**, 136/136 | 0.0% | 0.0% | |
+| | dev | 21.0% | **100% [97.3–100]**, 139/139 | 0.0% | 0.0% | |
 | Naive baseline (unchecked quick fixes) | eval | 83.9% | 84.1% [81.3–86.6], 619/736 | 2.4% | 1.8% | [bench/baselines/naive/report.md](../bench/baselines/naive/report.md) |
 | | dev | 60.9% | 61.7% [57.9–65.4], 403/653 | 35.6% | 2.1% | |
 | Tier 0 + tier 1 (a real model) | | not run yet | | | | [report.md](../report.md) |
 
-On dev, the offline run fixes a fifth of what it detects; on eval, where almost everything is `color-contrast`, a
-fortieth, and the verifier accepts all of it: the rest is tier 1 by design
-(images, contrast, widget state) or codemods declining what they cannot prove. The [analysis](../bench/codemod/report.md#analysis)
-explains every category of skip and the two `heading-order` bugs the benchmark caught along the way.
+The [analysis](../bench/codemod/report.md#analysis) explains which contrast cases qualify, why the codemods
+skip ambiguous findings and how the benchmark exposed two heading-order bugs.
 
 The naive baseline is there to measure the verifier: each report has a "What the verifier adds" table that judges the
 same patches with no verifier, axe alone, axe plus source checks, and the full verifier. It runs offline too.
@@ -105,6 +112,11 @@ is used moves to dev ([ADR 0017](adr/0017-held-out-eval-corpus.md)).
 
 Engines are pinned (axe-core 4.14.1, Playwright 1.65.1) and recorded in every report: a benchmark is only comparable
 with a run on the same engines.
+
+The [report](../bench/codemod/report.md) and [metrics](../bench/codemod/metrics.json) cover the full 0.5.0
+run. The three pages whose combined patches changed also have updated records and a `verifa11y.patch` file.
+The older `a11yfix.patch` files and the remaining per-page records come from the 0.3.0 run. To regenerate all
+per-finding records with the current verifier, run `npm run bench:codemod`.
 
 ```sh
 npm run bench:codemod   # offline, ~2 min

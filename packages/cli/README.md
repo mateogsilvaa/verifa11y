@@ -18,14 +18,26 @@ npx verifa11y fix findings.json --verify --strict --out patches
 git apply patches/verifa11y.patch
 ```
 
-Without a model configured, only the fixes that can be computed from the markup are attempted (tier 0); the rest are
-reported as skipped, with the reason. `--generator-cmd` plugs in any model or agent CLI for tier 1, and every one of
-its patches goes through the same verifier.
+Offline codemods use the markup and measurements from Chromium. Each skipped finding comes with a reason.
+Use `--generator-cmd` to connect a model or agent CLI for harder cases. Its patches go through the same verifier.
 
-Other commands: `verify` (one patch), `site` (crawl and audit a live site; reports only), `bench`.
+## New in 0.5.0
+
+- Fix local text colors on solid backgrounds, including a CSS variable used only once.
+- With `site --db audit.sqlite --incremental`, loaded resources count toward the cache check in each viewport.
+  A CSS change can trigger a fresh audit even when the HTML stays the same. SQLite requires Node.js 22.13+.
+- Run `npx verifa11y fix-react Shipping.tsx --id shipping-note` to export a verified JSX label patch for one
+  native control. Use only trusted components that render on the server without props.
+
+The [offline HTML benchmark](https://mateogsilvaa.github.io/verifa11y/#results) verified 18 of 18 proposals for
+738 held-out findings (2.4% fix rate). Across all 95 pages, 157 of 157 passed individually and 156 remained
+in the combined patches. All three new contrast fixes came from the development set.
+
+## Resources
 
 - Documentation: [README](https://github.com/mateogsilvaa/verifa11y#readme), [how it works](https://github.com/mateogsilvaa/verifa11y/blob/main/docs/how-it-works.md), [the verifier](https://github.com/mateogsilvaa/verifa11y/blob/main/docs/verifier.md)
-- Benchmark, including the uncomfortable numbers: [benchmark](https://github.com/mateogsilvaa/verifa11y/blob/main/docs/benchmark.md) and [limitations](https://github.com/mateogsilvaa/verifa11y/blob/main/docs/limitations.md)
+- [Command reference](https://github.com/mateogsilvaa/verifa11y/blob/main/docs/cli.md) for `verify`, `site`, `bench` and the other CLI commands
+- [Benchmark methodology](https://github.com/mateogsilvaa/verifa11y/blob/main/docs/benchmark.md) and [limitations](https://github.com/mateogsilvaa/verifa11y/blob/main/docs/limitations.md)
 - For AI agents: [AGENTS.md](https://github.com/mateogsilvaa/verifa11y/blob/main/AGENTS.md), and the MCP server [`verifa11y-mcp`](https://www.npmjs.com/package/verifa11y-mcp)
 - GitHub Action: [docs/github-action.md](https://github.com/mateogsilvaa/verifa11y/blob/main/docs/github-action.md)
 
