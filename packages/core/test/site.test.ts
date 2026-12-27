@@ -80,7 +80,7 @@ const requests: Array<{ path: string; auth: string | undefined; xtest: string | 
 /** Per-path body overrides, to simulate a deploy between two runs. */
 const overrides = new Map<string, string>();
 
-const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".json": "application/json" };
+const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".json": "application/json" };
 
 before(async () => {
   server = http.createServer(async (req, res) => {
@@ -101,7 +101,7 @@ before(async () => {
     const rel = url.pathname === "/" ? "index.html" : url.pathname.slice(1);
     const body = overrides.get(rel);
     if (body !== undefined) {
-      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      res.writeHead(200, { "content-type": TYPES[path.extname(rel)] ?? "text/html; charset=utf-8" });
       return res.end(body);
     }
     const file = path.join(root, rel);
@@ -246,7 +246,8 @@ describe("storage and incremental runs", { skip: hasSqlite ? false : "node:sqlit
       const about = second.pages.find((p) => p.url.endsWith("/about.html"));
       assert.equal(about?.status, "audited", "changed page is audited again");
       const reused = second.pages.filter((p) => p.status === "reused");
-      assert.equal(reused.length, audited - 1);
+      assert.equal(reused.length, audited - 2, "the changed page and the scripted page are both audited");
+      assert.equal(page(second, "/app.html")?.status, "audited");
       // Reused pages keep their findings and their links (the crawl still reaches deep pages).
       const home = second.pages.find((p) => p.url === `${origin}/`);
       assert.equal(home?.status, "reused");
@@ -255,8 +256,34 @@ describe("storage and incremental runs", { skip: hasSqlite ? false : "node:sqlit
 
       const runs = store.query("SELECT kind, stats FROM runs ORDER BY id");
       assert.equal(runs.length, 2);
-      assert.equal(JSON.parse(String(runs[1]!.stats)).reused, audited - 1);
+      assert.equal(JSON.parse(String(runs[1]!.stats)).reused, audited - 2);
     } finally {
+      store.close();
+    }
+  });
+
+  it("invalidates both viewports when only an imported stylesheet changes", async () => {
+    const store = await Store.open(":memory:");
+    const options = {
+      start: `${origin}/contrast.html`, maxDepth: 0, useSitemap: false, store,
+      incremental: true, viewports: [VIEWPORTS.desktop!, VIEWPORTS.mobile!],
+    };
+    try {
+      overrides.set("contrast.html", '<!doctype html><html lang="en"><title>Updates</title><link rel="stylesheet" href="/main.css"><main><p>Latest news</p></main></html>');
+      overrides.set("main.css", '@import "/theme.css";');
+      overrides.set("theme.css", "main { background: white; color: black; }");
+      const first = (await crawl(options)).pages[0]!;
+      assert.equal(first.status, "audited");
+      assert.ok(!first.findings.some((f) => f.ruleId === "color-contrast"));
+      assert.equal((await crawl(options)).pages[0]?.status, "reused");
+
+      overrides.set("theme.css", "main { background: white; color: #aaa; }");
+      const changed = (await crawl(options)).pages[0]!;
+      assert.equal(changed.status, "audited");
+      assert.equal(changed.rawHash, first.rawHash);
+      assert.deepEqual(changed.findings.find((f) => f.ruleId === "color-contrast")?.viewports, ["desktop", "mobile"]);
+    } finally {
+      overrides.clear();
       store.close();
     }
   });

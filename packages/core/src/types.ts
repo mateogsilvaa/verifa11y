@@ -24,6 +24,8 @@ export interface CheckResult {
 
 /** Context gathered in the browser at audit time, used to build the prompt. */
 export interface NodeContext {
+  /** Opaque solid background resolved through the ancestor chain, when known. */
+  solidBackground?: string;
   tagName: string;
   attributes: Record<string, string>;
   /** Visible text of the element, trimmed and truncated. */

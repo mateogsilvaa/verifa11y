@@ -47,6 +47,7 @@ import {
   type Viewport,
 } from "verifa11y-core";
 import { createCoreRegistry } from "verifa11y-rules-core";
+import { fixReactControl } from "./react.js";
 
 const require = createRequire(import.meta.url);
 const pkg = require("../package.json") as { version: string };
@@ -165,6 +166,24 @@ const program = new Command()
       "No telemetry. No network access other than the page under audit and, only for tier-1 fixes, the model you configure.",
   )
   .version(pkg.version);
+
+program.command("fix-react")
+  .description("Render a trusted React component and verify a source patch for one unlabeled form control")
+  .argument("<component>", "path to a default-exported .tsx or .jsx component")
+  .requiredOption("--id <id>", "literal JSX id of the form control")
+  .option("--out <dir>", "directory for the verified patch and result", ".verifa11y/react")
+  .action(async (file: string, options: { id: string; out: string }) => {
+    const source = await readFile(file, "utf8");
+    const result = await fixReactControl(file, source, options.id);
+    const output = path.join(options.out, "verifa11y.patch");
+    await mkdir(options.out, { recursive: true });
+    await writeFile(output, gitPatch([{ path: toPatchPath(file), before: source, after: result.patched }]), "utf8");
+    await writeJson(path.join(options.out, "result.json"), {
+      file: toPatchPath(file), line: result.line, finding: result.finding,
+      verification: result.verification,
+    });
+    console.log(`verified label at ${file}:${result.line}. Apply with: ${applyCommand(output, file)}`);
+  });
 
 const fixOpts = (cmd: Command) =>
   cmd
@@ -327,7 +346,7 @@ program
   .option("--timeout <ms>", "per page navigation timeout", int, 30_000)
   .option("--no-screenshots", "do not capture the elements of each finding")
   .option("--db <file>", "SQLite database for runs, pages and findings (Node >= 22.13)")
-  .option("--incremental", "with --db: reuse the stored audit of pages whose HTML did not change", false)
+  .option("--incremental", "with --db: reuse audits when rendered markup and resources match", false)
   .action(
     async (
       url: string,
@@ -373,6 +392,7 @@ program
           maxPages: o.maxPages,
           rules: registry.axeIds(Number(o.level) as 1 | 2),
           filter: ruleFilter,
+          filterKey: JSON.stringify(registry.all().map(({ id, version }) => [id, version])),
           viewports: o.viewports,
           auth,
           allowOrigins: o.allowOrigin,

@@ -12,14 +12,17 @@ verifa11y site https://staging.example.com/ --depth 2 --max-pages 100 --viewport
 - Renders every page for real: scripts run, the audit waits for network idle, once per viewport (desktop, tablet,
   mobile or `WIDTHxHEIGHT`), and each finding says in which viewports it appears.
 - Captures a screenshot of each finding's element.
-- Deduplicates pages by a hash of the rendered DOM (`/` and `/index.html` are audited once), and groups findings with
-  the same rule and markup across pages: one template issue reported as one, with the pages it affects.
+- By default, deduplicates pages by a hash of the rendered DOM (`/` and `/index.html` are audited once). Incremental
+  runs compare each URL separately, since identical markup can load different styles. Findings with the same rule
+  and markup are grouped across pages.
 - Authentication for staging: `--header`, `--cookie`, `--basic-auth` (or `VERIFA11Y_BASIC_AUTH`), sent to the target
   origin only.
 - Sandbox: the browser loads only the target origin and origins you allow with `--allow-origin`; every other request
   is blocked and counted. One isolated browser context per page, bounded concurrency, `--delay` between requests.
 - `--db` stores sites, runs, pages, findings, patches and verifications in SQLite (`node:sqlite`, Node ≥ 22.13).
-  `--incremental` re-renders only pages whose HTML changed since the last run.
+  `--incremental` renders each viewport to check the markup and the responses loaded by Chromium. If the fingerprints
+  match, it reuses the saved accessibility results. A stylesheet-only deployment invalidates the cache. Scripted
+  pages, animations, embedded documents and incomplete loads are audited again.
 
 Writes `site-report.md`, `site.json` and `screenshots/`. Site mode does not patch: fix the source files with
 `verifa11y fix`.

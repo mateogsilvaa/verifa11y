@@ -40,6 +40,7 @@ From source, run the CLI with `node packages/cli/dist/cli.js <command>` (or `npm
 verifa11y audit <file.html> --out findings.json [--level 1|2]
 verifa11y fix findings.json --verify --out patches/ [--strict] [--mode auto|codemod|llm] [--generator-cmd CMD] [--db FILE]
 verifa11y verify <file.html> <patch.json> [--findings findings.json]
+verifa11y fix-react <component.tsx> --id <control-id> [--out DIR]
 verifa11y site <url> [--depth N] [--max-pages N] [--viewports LIST] [--db FILE --incremental]
 verifa11y bench --corpus ./corpus --report report.md [--mode ...] [--strict] [--compare metrics.json]
 git apply patches/verifa11y.patch
@@ -60,3 +61,31 @@ still has template syntax.
 `fix` writes `verifa11y.patch` (paths relative to the repository root, for `git apply`) and,
 per finding, `<id>.patch.json`, `<id>.verification.json` (with the accessibility-tree, focus and visual results) and
 `<id>.diff`.
+
+## Patch a React component
+
+Start with an unlabeled native form control from an audit and find its literal JSX `id` in the component. The
+component must default-export a function that renders synchronously with no required props. The project must
+provide React, React DOM and a TypeScript compiler with the JavaScript API, such as TypeScript 5. Imports must
+be resolvable by Node from the component directory. Run this command only on trusted local components.
+
+```tsx
+export default function Shipping() {
+  return (
+    <div>
+      <span id="delivery-instructions">Delivery instructions</span>
+      <input id="shipping-note" />
+    </div>
+  );
+}
+```
+
+```sh
+verifa11y fix-react Shipping.tsx --id shipping-note --out patches/shipping
+git apply --check patches/shipping/verifa11y.patch
+```
+
+In this example, the patch adds `aria-labelledby="delivery-instructions"` to the source component. The CLI renders
+both versions with React, requires the rendered change to match the proposed edit, then runs the full verifier.
+It writes a patch and a JSON result with the component line when verification succeeds. This workflow covers
+one control in an isolated server-rendered component. Verify hydrated behavior in the application separately.

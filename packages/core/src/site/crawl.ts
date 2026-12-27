@@ -17,9 +17,9 @@
 //     or cache between pages beyond the configured auth).
 
 import { createHash } from "node:crypto";
-import { mkdir } from "node:fs/promises";
+import { access, mkdir } from "node:fs/promises";
 import path from "node:path";
-import type { BrowserContext, Page } from "playwright";
+import type { BrowserContext, Page, Response } from "playwright";
 import { normalize, runAxe } from "../audit.js";
 import { getBrowser } from "../browser.js";
 import type { Finding } from "../types.js";
@@ -57,6 +57,8 @@ export interface CrawlOptions {
   /** axe rule ids reported as findings. */
   rules: string[];
   filter?: (f: Finding) => boolean;
+  /** Stable identity of the filter. Without it, filtered results cannot be reused. */
+  filterKey?: string;
   viewports?: Viewport[];
   auth?: SiteAuth;
   /** Origins the browser may load resources from besides the target (CDNs). Never crawled. */
@@ -73,7 +75,7 @@ export interface CrawlOptions {
   screenshotsDir?: string | null;
   maxScreenshotsPerPage?: number;
   store?: Store;
-  /** Reuse stored results for pages whose HTML did not change (needs `store`). */
+  /** Reuse stored results when rendered markup and resources match (needs `store`). */
   incremental?: boolean;
   log?: (msg: string) => void;
 }
@@ -128,7 +130,7 @@ export interface SiteResult {
 
 const SKIP_EXT = /\.(pdf|zip|gz|tgz|rar|7z|png|jpe?g|gif|svg|webp|avif|ico|bmp|mp4|webm|mov|mp3|wav|ogg|docx?|xlsx?|pptx?|odt|csv|css|js|mjs|json|xml|txt|woff2?|ttf|eot|exe|dmg|apk)$/i;
 
-const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
+const sha256 = (s: string | Buffer) => createHash("sha256").update(s).digest("hex");
 
 /** Canonical form used for "seen" checks: no fragment, default ports dropped by URL. */
 export function canonicalUrl(raw: string, base?: string): string | null {
@@ -171,7 +173,13 @@ export async function crawlSite(opts: CrawlOptions): Promise<SiteResult> {
   const allowOrigins = new Set([origin, ...(opts.allowOrigins ?? []).map((o) => new URL(o).origin)]);
   const respectRobots = opts.respectRobots ?? true;
   const engine = engineVersions();
-  const engineKey = sha256(JSON.stringify({ engine, rules: [...opts.rules].sort(), viewports: viewports.map((v) => v.name) })).slice(0, 16);
+  const engineKey = sha256(JSON.stringify({
+    engine, rules: [...opts.rules].sort(), viewports, origins: [...allowOrigins].sort(),
+    filter: opts.filterKey, screenshots: opts.screenshotsDir ? path.resolve(opts.screenshotsDir) : null,
+    maxScreenshots: opts.maxScreenshotsPerPage ?? 20,
+  })).slice(0, 16);
+  const store = opts.store;
+  const cacheable = Boolean(store && opts.incremental && (!opts.filter || opts.filterKey));
   const authHeaders = authHeadersFor(opts.auth);
   const timeoutMs = opts.timeoutMs ?? 30_000;
 
@@ -217,7 +225,6 @@ export async function crawlSite(opts: CrawlOptions): Promise<SiteResult> {
     }
   }
 
-  const store = opts.store;
   const siteId = store ? store.siteId(origin) : null;
   const runId = store
     ? store.beginRun("site", siteId, engine, {
@@ -241,6 +248,7 @@ export async function crawlSite(opts: CrawlOptions): Promise<SiteResult> {
   const pages: SitePage[] = [];
   const seen = new Set<string>();
   const domHashes = new Map<string, string>();
+  const captureKeys = new WeakMap<SitePage, string>();
   const queue: Array<{ url: string; depth: number }> = [];
   let started_ = 0;
   let axeVersion: string | null = null;
@@ -282,19 +290,38 @@ export async function crawlSite(opts: CrawlOptions): Promise<SiteResult> {
 
   const visit = async (url: string, depth: number): Promise<SitePage> => {
     const t0 = Date.now();
+    const renderOptions = (first: boolean): RenderOptions => ({
+      origin,
+      allowOrigins,
+      auth: opts.auth ?? {},
+      authHeaders,
+      timeoutMs,
+      rules: opts.rules,
+      collectLinks: first,
+      screenshotsDir: first && opts.screenshotsDir ? path.join(opts.screenshotsDir, slug(url)) : null,
+      maxScreenshots: opts.maxScreenshotsPerPage ?? 20,
+      fingerprint: cacheable,
+    });
 
-    // Incremental: if the served HTML is byte-identical to the stored one and
-    // the engines, rules and viewports are the same, reuse the stored audit.
-    if (store && opts.incremental) {
+    if (store && cacheable) {
       const prev = store.previousPage(siteId!, url);
-      if (prev && prev.status === "audited" && prev.engineKey === engineKey && prev.rawHash) {
-        await wait();
-        const res = await fetchText(url);
-        if (res && sha256(res.body) === prev.rawHash) {
-          // Keep duplicate detection working for pages that are re-rendered.
-          if (prev.domHash && !domHashes.has(prev.domHash)) domHashes.set(prev.domHash, url);
+      if (prev?.status === "audited" && prev.engineKey?.startsWith(`${engineKey}:`)) {
+        const keys: string[] = [];
+        for (const vp of viewports) {
+          await wait();
+          const current = await renderAndAudit(url, vp, { ...renderOptions(false), fingerprintOnly: true });
+          if (!current.renderKey || current.error) break;
+          keys.push(current.renderKey);
+        }
+        const same = keys.length === viewports.length && prev.engineKey === `${engineKey}:${sha256(JSON.stringify(keys))}`;
+        const screenshotsDir = opts.screenshotsDir;
+        const capturesExist = !same || !screenshotsDir || (await Promise.all(prev.findings.map(async (finding) => {
+          if (!finding.screenshot) return true;
+          return access(path.join(screenshotsDir, finding.screenshot)).then(() => true, () => false);
+        }))).every(Boolean);
+        if (same && capturesExist) {
           return {
-            ...blank(url, depth, "reused", "HTML unchanged since the last run"),
+            ...blank(url, depth, "reused", "rendered markup and resources unchanged"),
             reason: undefined,
             finalUrl: prev.finalUrl,
             httpStatus: prev.httpStatus,
@@ -312,6 +339,7 @@ export async function crawlSite(opts: CrawlOptions): Promise<SiteResult> {
 
     const merged = new Map<string, SiteFinding>();
     const wcagKeys = new Set<string>();
+    const keys: string[] = [];
     const out: SitePage = blank(url, depth, "audited", "");
     out.reason = undefined;
 
@@ -319,17 +347,10 @@ export async function crawlSite(opts: CrawlOptions): Promise<SiteResult> {
       await wait();
       const first = vi === 0;
       const r = await renderAndAudit(url, vp, {
-        origin,
-        allowOrigins,
-        auth: opts.auth ?? {},
-        authHeaders,
-        timeoutMs,
-        rules: opts.rules,
+        ...renderOptions(first),
         filter: opts.filter,
-        collectLinks: first,
-        screenshotsDir: first && opts.screenshotsDir ? path.join(opts.screenshotsDir, slug(url)) : null,
-        maxScreenshots: opts.maxScreenshotsPerPage ?? 20,
       });
+      if (r.renderKey) keys.push(r.renderKey);
       out.blockedRequests += r.blocked;
       out.notes.push(...r.notes.map((n) => (viewports.length > 1 ? `${vp.name}: ${n}` : n)));
       if (r.error) {
@@ -343,7 +364,7 @@ export async function crawlSite(opts: CrawlOptions): Promise<SiteResult> {
         out.domHash = r.domHash;
         out.links = r.links;
         // Same rendered DOM as a page already audited (/, /index.html, ?utm=...): audit once.
-        const dup = r.domHash ? domHashes.get(r.domHash) : undefined;
+        const dup = !opts.incremental && r.domHash ? domHashes.get(r.domHash) : undefined;
         if (dup) return { ...out, status: "duplicate", duplicateOf: dup, findings: [], ms: Date.now() - t0 };
         if (r.domHash) domHashes.set(r.domHash, url);
         // A redirect to another origin: not ours to audit.
@@ -360,6 +381,9 @@ export async function crawlSite(opts: CrawlOptions): Promise<SiteResult> {
         if (have) have.viewports.push(vp.name);
         else merged.set(key, { ...f, viewports: [vp.name], screenshot: r.shots.get(f.id) ?? null, fingerprint: fingerprintOf(f.ruleId, f.outerHTML) });
       }
+    }
+    if (keys.length === viewports.length) {
+      captureKeys.set(out, `${engineKey}:${sha256(JSON.stringify(keys))}`);
     }
     out.findings = Array.from(merged.values());
     out.findings.forEach((f, i) => (f.id = `f_${String(i + 1).padStart(4, "0")}`));
@@ -380,7 +404,7 @@ export async function crawlSite(opts: CrawlOptions): Promise<SiteResult> {
         visit(url, depth)
           .then((page) => {
             pages.push(page);
-            if (store) store.savePage(runId!, siteId!, page, engineKey);
+            if (store) store.savePage(runId!, siteId!, page, captureKeys.get(page) ?? engineKey);
             log(`  [${page.status}] ${url}${page.reason ? ` (${page.reason})` : ""}${page.status === "audited" || page.status === "reused" ? `: ${page.findings.length} finding(s)` : ""}`);
             if (page.status === "audited" || page.status === "reused") {
               for (const l of page.links) enqueue(l, depth + 1, page.finalUrl ?? url);
@@ -455,6 +479,8 @@ interface RenderOptions {
   collectLinks: boolean;
   screenshotsDir: string | null;
   maxScreenshots: number;
+  fingerprint: boolean;
+  fingerprintOnly?: boolean;
 }
 
 interface RenderResult {
@@ -465,6 +491,7 @@ interface RenderResult {
   finalUrl: string | null;
   rawHash: string | null;
   domHash: string | null;
+  renderKey: string | null;
   links: string[];
   findings: Finding[];
   all: Array<{ ruleId: string; selector: string }>;
@@ -482,6 +509,7 @@ async function renderAndAudit(url: string, vp: Viewport, o: RenderOptions): Prom
     finalUrl: null,
     rawHash: null,
     domHash: null,
+    renderKey: null,
     links: [],
     findings: [],
     all: [],
@@ -524,6 +552,12 @@ async function renderAndAudit(url: string, vp: Viewport, o: RenderOptions): Prom
     });
 
     const page: Page = await context.newPage();
+    const resources: Response[] = [];
+    let failed = false;
+    if (o.fingerprint) {
+      page.on("requestfailed", () => { failed = true; });
+      page.on("response", (response) => resources.push(response));
+    }
     let response;
     try {
       response = await page.goto(url, { waitUntil: "networkidle", timeout: o.timeoutMs });
@@ -565,6 +599,31 @@ async function renderAndAudit(url: string, vp: Viewport, o: RenderOptions): Prom
 
     const dom = await page.evaluate(() => document.documentElement.outerHTML);
     res.domHash = sha256(dom);
+    if (o.fingerprint && response && !failed && res.finalUrl && new URL(res.finalUrl).origin === o.origin) {
+      // Scripts can affect CSSOM, canvas and browser state without changing the DOM or responses.
+      const active = await page.evaluate(() => document.getAnimations().length > 0 ||
+        Boolean(document.querySelector("script, iframe, frame, object, embed")) ||
+        Array.from(document.querySelectorAll("*")).some((node) => node.getAttributeNames().some((name) => name.startsWith("on"))));
+      if (!active && !failed) {
+        const snapshot = resources.length;
+        const entries = await Promise.all(resources.map(async (resource) => {
+          const status = resource.status();
+          const headers = resource.headers();
+          const meta = [resource.url(), status, headers.location, headers["content-type"],
+            headers["content-security-policy"], headers["x-content-type-options"]];
+          if (status >= 300 && status < 400) return JSON.stringify(meta);
+          try {
+            return JSON.stringify([...meta, sha256(await resource.body())]);
+          } catch {
+            return null;
+          }
+        }));
+        if (!failed && snapshot === resources.length && entries.every((entry) => entry !== null)) {
+          res.renderKey = sha256(JSON.stringify([res.finalUrl, res.domHash, entries.sort()]));
+        }
+      }
+    }
+    if (o.fingerprintOnly) return res;
     if (o.collectLinks) {
       res.links = await page.evaluate(() =>
         Array.from(document.querySelectorAll("a[href], area[href]"), (a) => (a as HTMLAnchorElement).href),
