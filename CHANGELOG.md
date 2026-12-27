@@ -3,6 +3,27 @@
 All notable changes. The project follows semver; while it is 0.x, minor versions may break the experimental Rule
 API (ADR 0006).
 
+## 0.5.0 (2026-12-27)
+
+Adds deterministic contrast repairs, resource-aware incremental audits, and verified form-label patches for React.
+
+### Added
+
+- **Contrast codemod.** Adjusts a local text color or an isolated CSS custom property against a measured solid
+  background. Shared tokens and complex backgrounds still need judgment.
+- **React form-label repairs.** `fix-react <component.tsx> --id <control-id>` finds a native control by its literal
+  JSX id. It renders both versions and exports a source patch when the rendered change passes verification.
+
+### Fixed
+
+- **Incremental site audits** account for changes to stylesheets and other loaded resources even when the served
+  HTML stays the same. Cached results require matching fingerprints in every requested viewport. Scripted pages
+  and incomplete loads are audited again.
+
+### Changed
+
+- The built-in Anthropic client uses Anthropic SDK 1.25.0. Patch generation uses diff 10.0.1.
+
 ## 0.4.5 (2026-12-25)
 
 Fixes a bug that could give a form field the wrong name. If you applied patches from 0.4.4 or earlier to a form, look for
