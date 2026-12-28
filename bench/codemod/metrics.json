@@ -1,6 +1,6 @@
 {
   "generator": "codemods only",
-  "date": "2026-12-27",
+  "date": "2026-12-28",
   "versions": {
     "verifa11y-core": "0.5.0",
     "axe-core": "4.14.1",
@@ -9,8 +9,8 @@
   },
   "pages": 95,
   "overall": {
-    "detected": 1400,
-    "skipped": 1243,
+    "detected": 1401,
+    "skipped": 1244,
     "proposed": 157,
     "applied": 157,
     "verified": 157,
@@ -222,8 +222,8 @@
       }
     },
     "color-contrast": {
-      "detected": 858,
-      "skipped": 855,
+      "detected": 859,
+      "skipped": 856,
       "proposed": 3,
       "applied": 3,
       "verified": 3,
@@ -247,8 +247,8 @@
     "dev": {
       "pages": 22,
       "overall": {
-        "detected": 662,
-        "skipped": 523,
+        "detected": 663,
+        "skipped": 524,
         "proposed": 139,
         "applied": 139,
         "verified": 139,
@@ -460,8 +460,8 @@
           }
         },
         "color-contrast": {
-          "detected": 181,
-          "skipped": 178,
+          "detected": 182,
+          "skipped": 179,
           "proposed": 3,
           "applied": 3,
           "verified": 3,

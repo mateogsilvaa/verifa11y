@@ -31,6 +31,26 @@ async function project(files: Record<string, string | Buffer>, git = true): Prom
 const contrast = (r: Awaited<ReturnType<typeof auditFile>>) => r.findings.filter((f) => f.ruleId === "color-contrast").length;
 const processOpts = { registry, mode: "codemod" as const, llm: null, strict: true, genLimit: limiter(1), auditLimit: limiter(1) };
 
+describe("contrast in the development corpus", () => {
+  it("measures the ticket headings and maps Concession to the element axe checked", async () => {
+    const file = fileURLToPath(new URL("../../../corpus/external/w3c-bad/tickets.html", import.meta.url));
+    const audit = await auditFile(file, { rules });
+    const findings = audit.findings.filter((f) => f.ruleId === "color-contrast");
+    const concession = findings.find((f) => f.outerHTML.includes(">Concession<"));
+    assert.ok(concession, "the cell must contain the text box even when Verdana is installed");
+    assert.equal(findings.length, 45);
+    assert.equal(concession.sourceSnippet, '<font face="verdana">Concession</font>');
+    assert.equal(concession.context.text, "Concession");
+    assert.equal(concession.context.solidBackground, "rgb(169, 184, 191)");
+    assert.ok(audit.all.some((v) => v.ruleId === concession.ruleId && v.sourceRange?.start === concession.sourceRange?.start));
+
+    // HTML matches face="Verdana" case-insensitively. The first match is Traffic, a different cell.
+    await withPage(file, await readFile(file, "utf8"), async (p) => {
+      assert.deepEqual(await p.locator(concession.selector).allTextContents(), ["Concession"]);
+    });
+  });
+});
+
 describe("stylesheets outside the page's folder", () => {
   for (const git of [true, false]) {
     for (const href of ["../css/s.css", "/css/s.css", "../css/s.css?v=3", "../css/import.css"]) {

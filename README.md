@@ -173,15 +173,15 @@ The verifier checks model output too. Review the surviving patches for meaning a
 
 On 73 held-out pages, the 0.5.0 codemods proposed **18 fixes for 738 findings**. All 18 passed verification.
 Across all 95 HTML pages, the [offline benchmark](bench/codemod/report.md) recorded **157 of 157** proposals
-verified individually, 1,243 skipped findings and zero detected regressions. The final check kept 156 fixes
+verified individually, 1,244 skipped findings and zero detected regressions. The final check kept 156 fixes
 in the combined patches. It [left out one heading change](bench/codemod/handwritten/09-event-signup/summary.json)
 that failed alongside other edits.
 
 | Set | Findings | Verified / proposed | Precision (95% Wilson interval) | Fix rate |
 |---|---:|---:|---:|---:|
 | Held out (73 pages) | 738 | 18 / 18 | 100% [82.4–100] | 2.4% |
-| Development (22 pages) | 662 | 139 / 139 | 100% [97.3–100] | 21.0% |
-| All pages | 1,400 | 157 / 157 | 100% [97.6–100] | 11.2% |
+| Development (22 pages) | 663 | 139 / 139 | 100% [97.3–100] | 21.0% |
+| All pages | 1,401 | 157 / 157 | 100% [97.6–100] | 11.2% |
 
 **Precision** measures how many proposals passed the verifier. **Fix rate** divides verified proposals by all
 findings, including skips. The three extra fixes since the [previous run](https://github.com/mateogsilvaa/verifa11y/blob/v0.4.5/bench/codemod/report.md)

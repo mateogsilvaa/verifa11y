@@ -254,7 +254,7 @@ async function runAxeInPage(args: {
   const result = await axe.run(document, {
     runOnly: { type: "rule", values: rules },
     resultTypes: ["violations"],
-    elementRef: false,
+    elementRef: true,
   });
 
   const pathOf = (el: Element): number[] | null => {
@@ -282,6 +282,7 @@ async function runAxeInPage(args: {
   type AxeCheck = { id: string; message: string; data: unknown };
   type AxeNode = {
     target: unknown[];
+    element?: Element | null;
     html: string;
     failureSummary?: string;
     any: AxeCheck[];
@@ -307,11 +308,21 @@ async function runAxeInPage(args: {
     helpUrl: v.helpUrl,
     nodes: v.nodes.map((n) => {
       const sel = n.target.length === 1 && typeof n.target[0] === "string" ? n.target[0] : null;
-      const el = sel ? document.querySelector(sel) : null;
+      // axe can emit a selector that matches several elements (e.g. HTML
+      // matches font[face] values case-insensitively). Map the actual node.
+      const el = sel ? n.element ?? null : null;
+      const path = el ? pathOf(el) : null;
+      let selector = sel ?? JSON.stringify(n.target);
+      if (sel && path) {
+        const matches = document.querySelectorAll(sel);
+        if (matches.length !== 1 || matches[0] !== el) {
+          selector = ":root" + path.map((i) => ` > :nth-child(${i + 1})`).join("");
+        }
+      }
       const inSubset = args.subset.includes(v.id);
       return {
-        selector: sel ?? JSON.stringify(n.target),
-        path: el ? pathOf(el) : null,
+        selector,
+        path,
         html: n.html,
         failureSummary: n.failureSummary ?? "",
         ancestorChain: el ? chainOf(el) : [],

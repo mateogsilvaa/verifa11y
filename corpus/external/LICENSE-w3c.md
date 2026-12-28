@@ -5,8 +5,9 @@ The pages in `w3c-bad/` include material copied from the W3C Web Accessibility I
 <https://www.w3.org/WAI/demos/bad/before/home.html>.
 Copyright © World Wide Web Consortium. <https://www.w3.org/copyright/software-license-2023/>
 
-Changes made by verifa11y: an HTML comment with this attribution was added at the top of each page.
-The pages are otherwise unchanged. Their external images, scripts and stylesheets are not included.
+verifa11y added an attribution comment at the top of each page. In `tickets.html`, the two table cell
+font declarations use normal line height so that text fits inside its background with different system
+fonts. Colors, font sizes and content are unchanged. External images, scripts and stylesheets are omitted.
 
 ---
 
