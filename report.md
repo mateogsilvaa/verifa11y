@@ -13,7 +13,7 @@ file with the results broken down by tier, writes every patch, diff and verdict 
 with the offline benchmark.
 
 The [0.5.0 offline run](bench/codemod/report.md) verified 18 of 18 proposals on 73 held-out pages (2.4% fix rate)
-and 139 of 139 on 22 development pages (21.0% fix rate). Across all 1,400 findings, the codemods proposed 157
-fixes and skipped 1,243. See the [methodology](docs/benchmark.md) for the limits of these figures.
+and 139 of 139 on 22 development pages (21.0% fix rate). Across all 1,401 findings, the codemods proposed 157
+fixes and skipped 1,244. See the [methodology](docs/benchmark.md) for the limits of these figures.
 
 verifa11y does not guarantee WCAG conformance.

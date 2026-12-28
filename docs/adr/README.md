@@ -26,3 +26,4 @@ A decision is changed by a new ADR that supersedes the old one, never by editing
 | [0019](0019-say-when-the-input-cannot-be-judged.md) | Refuse or report input that cannot be judged | Accepted |
 | [0020](0020-verify-the-combined-patch.md) | Verify the combined patch, not only each fix | Accepted |
 | [0021](0021-contrast-cache-and-react.md) | Verify simple contrast and React repairs, and fingerprint rendered site inputs | Accepted |
+| [0022](0022-contrast-fixture-and-axe-targets.md) | Keep table text inside its background and map the node axe measured | Accepted |

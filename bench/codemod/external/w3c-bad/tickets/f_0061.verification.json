@@ -4,6 +4,6 @@
   "ruleGone": false,
   "newViolations": [],
   "suspicious": false,
-  "reason": "needs judgment (tier-1 rule without codemod); no model configured",
+  "reason": "codemod declined; no model configured",
   "tier": null
 }

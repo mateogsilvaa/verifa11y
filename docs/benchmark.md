@@ -2,7 +2,7 @@
 
 Use the **eval** rows when quoting results. Those 73 pages were held out. The 22 **dev** pages were used to
 tune the codemods ([held-out rule](../corpus/README.md#held-out-rule)). The latest offline run used verifa11y
-0.5.0 on 2026-12-27. The naive baseline is a separate 0.3.0 run from 2026-11-20 with the same browser and axe
+0.5.0 on 2026-12-28. The naive baseline is a separate 0.3.0 run from 2026-11-20 with the same browser and axe
 versions. It measures the verifier available at that time.
 
 | Who writes the patches | Set | Proposed | Verified | Precision vs the verifier | Fix rate | Report |
@@ -18,13 +18,13 @@ versions. It measures the verifier available at that time.
 - **Held out.** The verifier accepted all 18 proposals for 738 findings (2.4% fix rate). The codemod declined
   all 677 contrast findings. With only 18 proposals, the 95% Wilson interval for precision spans 82.4–100%.
   Repeated violations from one stylesheet can also make the intervals look narrower than they should.
-- **Development.** Three new contrast fixes raised the count from 136 to 139 of 662 findings (21.0%).
+- **Development.** Three new contrast fixes raised the count from 136 to 139 of 663 findings (21.0%).
   Two came from the [axe-core fixture](../bench/codemod/external/axe-core/color-contrast/verifa11y.patch)
   and one from the [pricing page](../bench/codemod/handwritten/06-pricing-contrast/f_0005.diff).
-- **Combined.** The verifier accepted 157 of 157 individual proposals across 1,400 findings, with zero
+- **Combined.** The verifier accepted 157 of 157 individual proposals across 1,401 findings, with zero
   detected regressions. The final output kept 156 fixes because a [heading edit](../bench/codemod/handwritten/09-event-signup/summary.json)
   passed alone but failed alongside other changes. **Precision** divides verified proposals by proposals.
-  **Fix rate** divides verified proposals by findings, including the 1,243 skipped here.
+  **Fix rate** divides verified proposals by findings, including the 1,244 skipped here.
 - **Limits.** Offline audits warned about unloaded stylesheets on 57 pages, which may affect contrast
   and visual checks. The benchmark measures HTML patches. React rendering and incremental site audits are
   covered separately by tests.
@@ -113,8 +113,20 @@ is used moves to dev ([ADR 0017](adr/0017-held-out-eval-corpus.md)).
 Engines are pinned (axe-core 4.14.1, Playwright 1.65.1) and recorded in every report: a benchmark is only comparable
 with a run on the same engines.
 
+On the W3C [tickets page](../corpus/external/w3c-bad/tickets.html#L233), Verdana extended outside a table
+cell on Windows. That left the contrast of “Concession” undetermined. Normal line height lets axe measure
+the same 3.88:1 on Windows and Ubuntu. The two runs now agree by set, rule and tier. The additional finding
+is a skipped development case. The held-out results are unchanged. [ADR 0022](adr/0022-contrast-fixture-and-axe-targets.md)
+explains how the auditor maps the finding to the correct cell.
+
+The report also lists the full WCAG counts before and after each patch. Native control sizes and spacing can
+vary by platform. In this run Ubuntu reported seven more `target-size` violations across three development
+pages, both before and after patching. These checks still guard against regressions. They are outside the
+eight rules counted in the benchmark and did not change any verdict.
+
 The [report](../bench/codemod/report.md) and [metrics](../bench/codemod/metrics.json) cover the full 0.5.0
-run. The three pages whose combined patches changed also have updated records and a `verifa11y.patch` file.
+run. The three pages whose combined patches changed and the [tickets page](../bench/codemod/external/w3c-bad/tickets/summary.json)
+also have updated records and a `verifa11y.patch` file.
 The older `a11yfix.patch` files and the remaining per-page records come from the 0.3.0 run. To regenerate all
 per-finding records with the current verifier, run `npm run bench:codemod`.
 
