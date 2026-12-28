@@ -3,12 +3,12 @@
   <desc>Counting from the top left, plots 3, 14 and 26 are available among the four rows of eight beds.</desc>
   <defs>
     <rect id="bed" width="15" height="17" rx="2.5"/>
-    <g id="row" fill="#b5c5a6">
+    <g id="row" fill="#7c906e">
       <use href="#bed"/><use href="#bed" x="19"/><use href="#bed" x="38"/><use href="#bed" x="57"/>
       <use href="#bed" x="82"/><use href="#bed" x="101"/><use href="#bed" x="120"/><use href="#bed" x="139"/>
     </g>
     <g id="open">
-      <use href="#bed" fill="#156542"/>
+      <use href="#bed" fill="#0b3e29"/>
       <circle cx="7.5" cy="8.5" r="2.5" fill="#fff"/>
     </g>
     <g id="trees">

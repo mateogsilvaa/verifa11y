@@ -155,6 +155,29 @@ async function checkAccessibility(file) {
   }
 }
 
+// axe cannot resolve clipped text. A paused link can sit at the faintest point of the mask.
+async function checkMarqueeContrast(page) {
+  const ratios = await page.locator(".marquee").evaluate(async (strip) => {
+    const first = strip.querySelector("a");
+    // Theme changes transition the link color even when triggered from the keyboard.
+    await Promise.all(first.getAnimations().map((animation) => animation.finished));
+    const { Color, getContrast } = globalThis.axe.commons.color;
+    const parse = (css) => new Color().parseString(css);
+    const mask = getComputedStyle(strip).maskImage;
+    const stops = mask === "none" ? [] : mask.match(/rgba?\([^)]+\)/g);
+    if (!stops) throw new Error(`Cannot measure the marquee mask: ${mask}`);
+    const opacity = Math.min(1, ...stops.map((stop) => parse(stop).alpha));
+    const background = parse(getComputedStyle(document.body).backgroundColor);
+    const link = getComputedStyle(first);
+    return [link.color, link.getPropertyValue("--accent").trim()].map((css) => {
+      const foreground = parse(css);
+      foreground.alpha *= opacity;
+      return getContrast(background, foreground);
+    });
+  });
+  for (const ratio of ratios) assert.ok(ratio >= 4.5, `Marquee link contrast at the edge: ${ratio}:1`);
+}
+
 // Serve the build over HTTP as on Pages. file: skips the asynchronous rule breakdown.
 async function checkInteractive(expected) {
   const coreRequire = createRequire(path.join(ROOT, "packages/core/package.json"));
@@ -275,6 +298,9 @@ async function checkInteractive(expected) {
     assert.equal(await strip.evaluate((list) => list.style.translate), stopped);
     await pause.press("Enter");
     await page.waitForFunction((previous) => document.querySelector(".mq-list").style.translate !== previous, stopped);
+    await checkMarqueeContrast(page);
+    await page.locator(".theme").press("Enter");
+    await checkMarqueeContrast(page);
     assert.deepEqual(errors, [], "errors on the website");
     return found;
   } finally {
